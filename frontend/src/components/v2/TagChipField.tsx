@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { Plus, X } from "lucide-react";
 
 const IGNORED_EMPTY_TOKENS = new Set(["none", "nil", "n/a", "na", "no", "nothing", "-"]);
@@ -23,6 +23,10 @@ export function TagChipField({
   onChange,
 }: TagChipFieldProps) {
   const [draft, setDraft] = useState("");
+  const inputId = useId();
+  const hintId = useId();
+
+  const presetSet = new Set(presets.map((p) => p.toLowerCase()));
 
   const addToken = (raw: string) => {
     const clean = raw.trim().toLowerCase();
@@ -30,7 +34,7 @@ export function TagChipField({
       setDraft("");
       return;
     }
-    if (!values.includes(clean)) {
+    if (!values.some((v) => v.toLowerCase() === clean)) {
       onChange([...values, clean]);
     }
     setDraft("");
@@ -38,67 +42,73 @@ export function TagChipField({
 
   const toggleToken = (token: string) => {
     const clean = token.trim().toLowerCase();
-    if (values.includes(clean)) {
-      onChange(values.filter((v) => v !== clean));
+    if (values.some((v) => v.toLowerCase() === clean)) {
+      onChange(values.filter((v) => v.toLowerCase() !== clean));
     } else {
       onChange([...values, clean]);
     }
   };
 
+  const customValues = values.filter((v) => !presetSet.has(v.toLowerCase()));
+
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <div>
-        <p className="text-[13px] font-semibold text-[#164E63]">{label}</p>
-        <p className="text-xs text-[#475569]">{hint}</p>
+        <label htmlFor={inputId} className="block text-[13px] font-semibold text-ink">
+          {label}
+        </label>
+        <p id={hintId} className="mt-0.5 text-xs text-ink-secondary">
+          {hint}
+        </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {presets.map((p) => {
-          const active = values.includes(p.toLowerCase());
-          return (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={active}
-              onClick={() => toggleToken(p)}
-              className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                active
-                  ? "bg-[#0891B2] text-white shadow-2xs"
-                  : "bg-[#E8F1F6] text-[#334155] hover:bg-[#D7E7F0]"
-              }`}
-            >
-              {p.replaceAll("_", " ")}
-            </button>
-          );
-        })}
+      {(presets.length > 0 || customValues.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {presets.map((p) => {
+            const normalized = p.toLowerCase();
+            const active = values.some((v) => v.toLowerCase() === normalized);
+            return (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleToken(p)}
+                className="clinical-chip"
+              >
+                {p.replaceAll("_", " ")}
+              </button>
+            );
+          })}
 
-        {values
-          .filter((v) => !presets.map((p) => p.toLowerCase()).includes(v))
-          .map((custom) => (
+          {customValues.map((custom) => (
             <span
               key={custom}
-              className="inline-flex items-center gap-1 rounded-full bg-[#ECFEFF] px-3 py-1.5 text-xs font-medium text-[#0E7490] ring-1 ring-[#A5F3FC]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-primary-soft-border bg-primary-soft pl-3.5 pr-0.5 text-xs font-semibold text-primary-soft-fg"
             >
-              {custom}
+              <span className="py-1">{custom}</span>
               <button
                 type="button"
                 onClick={() => onChange(values.filter((v) => v !== custom))}
-                className="cursor-pointer rounded-full hover:text-[#FF3B30]"
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-primary-soft-fg transition-[background-color,color,transform] duration-150 hover:bg-danger-soft hover:text-danger-text"
                 aria-label={`Remove ${custom}`}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
           ))}
-      </div>
+        </div>
+      )}
 
       <div className="flex gap-2">
         <input
+          id={inputId}
           type="text"
-          aria-label={label}
+          aria-describedby={hintId}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => { if (draft.trim()) addToken(draft); }}
+          onBlur={() => {
+            if (draft.trim()) addToken(draft);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -106,14 +116,15 @@ export function TagChipField({
             }
           }}
           placeholder={placeholder}
-          className="h-10 flex-1 rounded-xl bg-[#F3FAFC] px-3.5 text-xs text-[#164E63] ring-1 ring-[#CBEBF2] placeholder:text-[#64748B] transition-colors duration-150 focus:bg-white focus:ring-2 focus:ring-[#0891B2] focus:outline-none"
+          className="clinical-input flex-1 text-xs sm:text-sm"
         />
         <button
           type="button"
           onClick={() => addToken(draft)}
-          className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-xl bg-[#E8F1F6] px-3.5 text-xs font-semibold text-[#164E63] transition-all duration-200 hover:bg-[#D7E7F0] active:scale-95"
+          className="clinical-btn clinical-btn-secondary shrink-0 px-4 text-xs"
         >
-          <Plus className="h-3.5 w-3.5" /> Add
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add
         </button>
       </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { clearAuthToken, fetchHealth, fetchMe, getAuthToken } from "@/lib/api";
@@ -11,7 +11,7 @@ export default function LoginPage() {
   const [checking, setChecking] = useState(true);
   const [offline, setOffline] = useState(false);
 
-  const checkSession = async () => {
+  const checkSession = useCallback(async () => {
     try {
       await fetchHealth();
       setOffline(false);
@@ -29,18 +29,29 @@ export default function LoginPage() {
     } finally {
       setChecking(false);
     }
-  };
+  }, [router]);
 
   useEffect(() => {
-    checkSession();
-  }, []);
+    void checkSession();
+  }, [checkSession]);
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--color-canvas)] text-sm text-[#475569]">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#0891B2]" />
-        Checking session...
-      </div>
+      <main
+        aria-busy="true"
+        className="flex min-h-screen items-center justify-center bg-canvas px-4 text-sm text-ink-secondary"
+      >
+        <div
+          role="status"
+          className="inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-5 py-3 shadow-xs"
+        >
+          <Loader2
+            className="h-4 w-4 animate-spin text-primary-text"
+            aria-hidden="true"
+          />
+          <span>Checking session...</span>
+        </div>
+      </main>
     );
   }
 

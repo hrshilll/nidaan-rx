@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  AlertOctagon,
   AlertTriangle,
   CalendarClock,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   Loader2,
   Minus,
   Plus,
+  ShieldAlert,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -36,37 +38,96 @@ interface CasesHistoryViewProps {
 const TREND_OPTIONS: Array<{
   value: FollowUpTrendValue;
   label: string;
-  hint: string;
   activeClass: string;
 }> = [
   {
     value: "improving",
     label: "Improving",
-    hint: "Fading, less itch",
-    activeClass: "bg-[#059669] text-white",
+    activeClass: "bg-accent text-accent-fg border-accent shadow-[var(--shadow-xs)]",
   },
   {
     value: "unchanged",
     label: "Unchanged",
-    hint: "Same size / color",
-    activeClass: "bg-[#D97706] text-white",
+    activeClass: "bg-warning text-warning-fg border-warning shadow-[var(--shadow-xs)]",
   },
   {
     value: "worsening",
     label: "Worsening",
-    hint: "Spreading or more intense",
-    activeClass: "bg-[#DC2626] text-white",
+    activeClass: "bg-danger text-danger-fg border-danger shadow-[var(--shadow-xs)]",
   },
 ];
 
-function trendBadgeClass(trend: string, escalated: boolean): string {
-  if (escalated || trend === "worsening") {
-    return "bg-[#FEF2F2] text-[#DC2626] ring-1 ring-[#FECACA]";
+function formatDateLabel(
+  raw?: string | null,
+  options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" }
+): string | null {
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat("en-IN", options).format(parsed);
+  } catch {
+    return parsed.toLocaleDateString();
   }
-  if (trend === "unchanged") {
-    return "bg-[#FFFBEB] text-[#B45309] ring-1 ring-[#FDE68A]";
+}
+
+function TrendBadge({
+  trend,
+  escalated,
+  label,
+}: {
+  trend: string;
+  escalated: boolean;
+  label: string;
+}) {
+  const toneClass =
+    escalated || trend === "worsening"
+      ? "clinical-badge-danger"
+      : trend === "unchanged"
+      ? "clinical-badge-warning"
+      : "clinical-badge-success";
+
+  return (
+    <span className={`clinical-badge whitespace-nowrap px-2.5 capitalize text-[11px] ${toneClass}`}>
+      {trend === "improving" && <TrendingUp className="h-3 w-3 shrink-0" aria-hidden="true" />}
+      {trend === "worsening" && <TrendingDown className="h-3 w-3 shrink-0" aria-hidden="true" />}
+      {trend === "unchanged" && <Minus className="h-3 w-3 shrink-0" aria-hidden="true" />}
+      <span>{label}</span>
+    </span>
+  );
+}
+
+function CaseStatusBadge({ c }: { c: CaseSummary }) {
+  if (c.escalation_hard_stop) {
+    return (
+      <span className="clinical-badge clinical-badge-danger whitespace-nowrap px-2.5 text-[11px]">
+        <AlertOctagon className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>Hard stop</span>
+      </span>
+    );
   }
-  return "bg-[#ECFDF5] text-[#047857] ring-1 ring-[#A7F3D0]";
+  if (c.longitudinal_escalated) {
+    return (
+      <span className="clinical-badge clinical-badge-warning whitespace-nowrap px-2.5 text-[11px]">
+        <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>Escalated (G8)</span>
+      </span>
+    );
+  }
+  if (c.is_ood) {
+    return (
+      <span className="clinical-badge clinical-badge-warning whitespace-nowrap px-2.5 text-[11px]">
+        <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>OOD flag</span>
+      </span>
+    );
+  }
+  return (
+    <span className="clinical-badge clinical-badge-success whitespace-nowrap px-2.5 text-[11px]">
+      <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <span>Complete</span>
+    </span>
+  );
 }
 
 export function CasesHistoryView({
@@ -79,6 +140,7 @@ export function CasesHistoryView({
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Follow-up form state
@@ -92,10 +154,88 @@ export function CasesHistoryView({
   const [deletingFuId, setDeletingFuId] = useState<string | null>(null);
   const [fuError, setFuError] = useState<string | null>(null);
 
-  const openCase = async (id: string) => {
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  const drawerTitleId = useId();
+  const dayId = useId();
+  const trendLabelId = useId();
+  const itchId = useId();
+  const painId = useId();
+  const notesId = useId();
+
+  const closeDrawer = useCallback(() => {
+    setSelectedId(null);
+  }, []);
+
+  useEffect(() => {
+    if (selectedId) {
+      wasOpenRef.current = true;
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+
+      const raf = window.requestAnimationFrame(() => {
+        closeBtnRef.current?.focus();
+      });
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeDrawer();
+        }
+      };
+      window.addEventListener("keydown", onKeyDown);
+
+      return () => {
+        window.cancelAnimationFrame(raf);
+        window.removeEventListener("keydown", onKeyDown);
+        document.body.style.overflow = prevOverflow;
+      };
+    }
+
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const trigger = lastFocusedRef.current;
+      lastFocusedRef.current = null;
+      if (trigger && trigger.isConnected) {
+        window.requestAnimationFrame(() => {
+          trigger.focus();
+        });
+      }
+    }
+  }, [selectedId, closeDrawer]);
+
+  const handleDrawerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab" || !drawerRef.current) return;
+    const focusables = Array.from(
+      drawerRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
+
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+
+    if (e.shiftKey && (active === first || active === drawerRef.current)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  const openCase = async (id: string, triggerEl?: HTMLElement | null) => {
+    lastFocusedRef.current =
+      triggerEl ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setSelectedId(id);
     setDetail(null);
     setError(null);
+    setListError(null);
     setFormOpen(false);
     setFuError(null);
     setLoading(true);
@@ -178,12 +318,13 @@ export function CasesHistoryView({
     e.stopPropagation();
     if (!isAuthenticated) return;
     setDeletingId(id);
+    setListError(null);
     try {
       await deleteCase(id);
-      if (selectedId === id) setSelectedId(null);
+      if (selectedId === id) closeDrawer();
       onCaseDeleted?.(id);
-    } catch {
-      // Ignore silent failure
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : "Could not delete case.");
     } finally {
       setDeletingId(null);
     }
@@ -193,152 +334,301 @@ export function CasesHistoryView({
     (fuDay >= 7 && fuTrend === "worsening") ||
     (fuDay >= 14 && (fuTrend === "unchanged" || fuTrend === "worsening"));
 
+  const selectedSummary = selectedId
+    ? cases.find((c) => c.case_id === selectedId) ?? null
+    : null;
+  const drawerConditionTitle =
+    detail?.assessment?.top_matches?.[0]?.display_name ||
+    selectedSummary?.top_condition_name ||
+    selectedSummary?.top_condition_id ||
+    "Clinical triage record";
+  const drawerFormattedDate = formatDateLabel(
+    detail?.created_at || selectedSummary?.created_at
+  );
+
   return (
     <>
       <div className="space-y-5">
         <div>
-          <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#164E63]">
+          <h1 className="text-[28px] sm:text-[32px] font-bold leading-[1.2] tracking-[-0.025em] text-ink">
             Your Private Cases & Follow-Ups
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-1.5 max-w-[72ch] text-sm leading-relaxed text-ink-secondary">
             Open any saved case to log Day 7 / Day 14 recovery check-ins and run Gate 8 longitudinal escalation checks.
           </p>
         </div>
 
-        <section className="clinical-card p-5 sm:p-6">
+        {listError && (
+          <div
+            role="alert"
+            className="clinical-alert clinical-alert-danger flex items-center gap-2.5"
+          >
+            <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{listError}</span>
+          </div>
+        )}
+
+        <section className="clinical-card p-4 sm:p-6">
           {cases.length === 0 ? (
             <div className="py-12 text-center">
-              <Clock className="mx-auto h-7 w-7 text-[#64748B]" />
-              <p className="mt-2.5 text-sm font-semibold text-[#164E63]">
+              <Clock className="mx-auto h-7 w-7 text-ink-muted" aria-hidden="true" />
+              <h2 className="mt-2.5 text-sm font-semibold text-ink">
                 No triage assessments saved yet
-              </p>
-              <p className="mt-1 text-xs text-[#475569]">
+              </h2>
+              <p className="mx-auto mt-1 max-w-[54ch] text-xs leading-relaxed text-ink-secondary">
                 Complete a clinical assessment to store its report, safety audit log, and follow-up timeline here.
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[660px] border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#E8F1F6] text-[#475569]">
-                    <th className="py-2.5 pr-4 font-semibold">Case ID</th>
-                    <th className="px-3 py-2.5 font-semibold">Top Condition</th>
-                    <th className="px-3 py-2.5 font-semibold">Confidence</th>
-                    <th className="px-3 py-2.5 font-semibold">Follow-Up (Gate 8)</th>
-                    <th className="px-3 py-2.5 font-semibold">Status</th>
-                    <th className="py-2.5 pl-3 text-right font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E8F1F6]">
-                  {cases.map((c) => (
-                    <tr
-                      key={c.case_id}
-                      onClick={() => openCase(c.case_id)}
-                      className="cursor-pointer transition hover:bg-[#F3FAFC]"
-                    >
-                      <td className="py-3.5 pr-4 font-mono font-semibold text-[#164E63]">
-                        {c.case_id}
-                      </td>
-                      <td className="px-3 py-3.5 font-semibold text-[#164E63]">
-                        {c.top_condition_name || c.top_condition_id || "—"}
-                      </td>
-                      <td className="px-3 py-3.5 font-mono font-bold text-[#0891B2] tabular-nums">
-                        {c.top_confidence != null ? `${(c.top_confidence * 100).toFixed(1)}%` : "—"}
-                      </td>
-                      <td className="px-3 py-3.5">
-                        {c.followup_count && c.followup_count > 0 ? (
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold capitalize ${trendBadgeClass(
-                              c.latest_followup_trend || "improving",
-                              Boolean(c.longitudinal_escalated)
-                            )}`}
-                          >
-                            Day {c.latest_followup_day} · {c.latest_followup_trend}
-                            {c.longitudinal_escalated ? " (G8)" : ""}
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-[#64748B]">Baseline</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3.5">
-                        {c.escalation_hard_stop ? (
-                          <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-[10px] font-semibold text-[#DC2626]">
-                            Hard Stop
-                          </span>
-                        ) : c.longitudinal_escalated ? (
-                          <span className="rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[10px] font-semibold text-[#B45309]">
-                            Escalated (G8)
-                          </span>
-                        ) : c.is_ood ? (
-                          <span className="rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-[10px] font-semibold text-[#B45309]">
-                            OOD Flag
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[10px] font-semibold text-[#047857]">
-                            Complete
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3.5 pl-3 text-right">
-                        <div className="inline-flex items-center gap-3">
-                          <span className="inline-flex items-center gap-1 font-semibold text-[#0891B2]">
-                            <Eye className="h-3.5 w-3.5" /> Open
-                          </span>
-                          {isAuthenticated && (
-                            <button
-                              type="button"
-                              disabled={deletingId === c.case_id}
-                              onClick={(e) => handleDelete(e, c.case_id)}
-                              aria-label={`Delete ${c.case_id}`}
-                              className="cursor-pointer rounded-lg p-1 text-[#64748B] transition hover:bg-[#FEF2F2] hover:text-[#DC2626]"
-                            >
-                              {deletingId === c.case_id ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <Trash2 className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                          )}
+            <>
+              {/* Mobile Card Stack (< md) */}
+              <div className="space-y-3 md:hidden">
+                {cases.map((c) => {
+                  const shortDate = formatDateLabel(c.created_at, { dateStyle: "medium" });
+                  const conditionLabel =
+                    c.top_condition_name || c.top_condition_id || "Pending condition";
+
+                  return (
+                    <article key={c.case_id} className="clinical-well p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <h2 className="text-[15px] font-bold text-ink break-words">
+                            {conditionLabel}
+                          </h2>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                            <span className="font-mono font-semibold text-ink-secondary">
+                              {c.case_id}
+                            </span>
+                            {shortDate && <span className="tabular-nums">· {shortDate}</span>}
+                          </div>
                         </div>
-                      </td>
+                        <CaseStatusBadge c={c} />
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-ink-secondary">Confidence:</span>
+                          <span className="font-mono font-bold text-primary-text tabular-nums">
+                            {c.top_confidence != null
+                              ? `${(c.top_confidence * 100).toFixed(1)}%`
+                              : "—"}
+                          </span>
+                        </div>
+                        {c.followup_count && c.followup_count > 0 ? (
+                          <TrendBadge
+                            trend={c.latest_followup_trend || "improving"}
+                            escalated={Boolean(c.longitudinal_escalated)}
+                            label={`Day ${c.latest_followup_day} · ${c.latest_followup_trend}${
+                              c.longitudinal_escalated ? " (G8)" : ""
+                            }`}
+                          />
+                        ) : (
+                          <span className="clinical-badge clinical-badge-neutral text-[11px]">
+                            Baseline
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 border-t border-line pt-3">
+                        <button
+                          type="button"
+                          onClick={(e) => openCase(c.case_id, e.currentTarget)}
+                          className="clinical-btn clinical-btn-outline flex-1 text-xs"
+                        >
+                          <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Open case</span>
+                        </button>
+                        {isAuthenticated && (
+                          <button
+                            type="button"
+                            disabled={deletingId === c.case_id}
+                            onClick={(e) => handleDelete(e, c.case_id)}
+                            aria-label={`Delete case ${c.case_id}`}
+                            className="clinical-icon-btn shrink-0 border-line text-ink-muted hover:border-danger-soft-border hover:bg-danger-soft hover:text-danger-text"
+                          >
+                            {deletingId === c.case_id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table (>= md) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-line text-ink-secondary">
+                      <th className="whitespace-nowrap py-2.5 pr-2 font-semibold">Case ID</th>
+                      <th className="px-2 py-2.5 font-semibold">Condition</th>
+                      <th
+                        className="whitespace-nowrap px-2 py-2.5 font-semibold"
+                        title="Top differential confidence"
+                      >
+                        Conf.
+                      </th>
+                      <th className="whitespace-nowrap px-2 py-2.5 font-semibold">Follow-Up</th>
+                      <th className="whitespace-nowrap px-2 py-2.5 font-semibold">Status</th>
+                      <th className="whitespace-nowrap py-2.5 pl-2 text-right font-semibold">
+                        Actions
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {cases.map((c) => {
+                      const shortDate = formatDateLabel(c.created_at, { dateStyle: "medium" });
+                      return (
+                        <tr
+                          key={c.case_id}
+                          onClick={(e) =>
+                            openCase(c.case_id, e.currentTarget.querySelector("button"))
+                          }
+                          className="cursor-pointer transition-[background-color] duration-[160ms] ease-[var(--ease-out)] hover:bg-surface-subtle"
+                        >
+                          <td className="whitespace-nowrap py-3.5 pr-2 align-middle">
+                            <span className="block whitespace-nowrap font-mono font-semibold text-ink">
+                              {c.case_id}
+                            </span>
+                            {shortDate && (
+                              <span className="mt-0.5 block whitespace-nowrap text-[11px] text-ink-muted tabular-nums">
+                                {shortDate}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-2 py-3.5 align-middle font-semibold text-ink">
+                            {c.top_condition_name || c.top_condition_id || "—"}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-3.5 align-middle font-mono font-bold text-primary-text tabular-nums">
+                            {c.top_confidence != null
+                              ? `${(c.top_confidence * 100).toFixed(1)}%`
+                              : "—"}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-3.5 align-middle">
+                            {c.followup_count && c.followup_count > 0 ? (
+                              <TrendBadge
+                                trend={c.latest_followup_trend || "improving"}
+                                escalated={Boolean(c.longitudinal_escalated)}
+                                label={`Day ${c.latest_followup_day} · ${c.latest_followup_trend}${
+                                  c.longitudinal_escalated ? " (G8)" : ""
+                                }`}
+                              />
+                            ) : (
+                              <span className="whitespace-nowrap text-xs text-ink-muted">Baseline</span>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-3.5 align-middle">
+                            <CaseStatusBadge c={c} />
+                          </td>
+                          <td className="whitespace-nowrap py-3.5 pl-2 align-middle text-right">
+                            <div className="inline-flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openCase(c.case_id, e.currentTarget);
+                                }}
+                                aria-label={`Open case ${c.case_id}`}
+                                className="clinical-btn clinical-btn-secondary gap-1.5 px-3 text-xs"
+                              >
+                                <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span>Open</span>
+                              </button>
+                              {isAuthenticated && (
+                                <button
+                                  type="button"
+                                  disabled={deletingId === c.case_id}
+                                  onClick={(e) => handleDelete(e, c.case_id)}
+                                  aria-label={`Delete ${c.case_id}`}
+                                  className="clinical-icon-btn border-line text-ink-muted hover:border-danger-soft-border hover:bg-danger-soft hover:text-danger-text"
+                                >
+                                  {deletingId === c.case_id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
       </div>
 
       {/* Case Detail + Longitudinal Follow-Up Drawer */}
       {selectedId && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-[#0F172A]/40 backdrop-blur-[2px]">
-          <div className="flex h-full w-full max-w-2xl flex-col bg-[#F3FAFC] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#CBEBF2] bg-white px-5 py-4">
-              <div>
-                <p className="font-mono text-sm font-bold text-[#164E63]">{selectedId}</p>
-                <p className="text-xs text-[#475569]">Clinical triage record & Gate 8 follow-up timeline</p>
+        <div
+          className="clinical-scrim fixed inset-0 z-50 flex justify-end"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeDrawer();
+          }}
+        >
+          <div
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={drawerTitleId}
+            tabIndex={-1}
+            onKeyDown={handleDrawerKeyDown}
+            className="clinical-drawer-panel flex h-full w-full max-w-2xl flex-col outline-none"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-line-strong bg-surface-elevated px-5 py-4">
+              <div className="min-w-0">
+                <h2
+                  id={drawerTitleId}
+                  className="truncate text-[17px] font-bold tracking-[-0.015em] text-ink"
+                >
+                  {drawerConditionTitle}
+                </h2>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                  <span className="clinical-badge clinical-badge-neutral font-mono text-[11px]">
+                    {selectedId}
+                  </span>
+                  {drawerFormattedDate && (
+                    <span className="tabular-nums">{drawerFormattedDate}</span>
+                  )}
+                </div>
               </div>
               <button
+                ref={closeBtnRef}
                 type="button"
-                onClick={() => setSelectedId(null)}
-                aria-label="Close drawer"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#E8F1F6] text-[#475569] hover:text-[#164E63]"
+                onClick={closeDrawer}
+                aria-label="Close case drawer"
+                className="clinical-icon-btn shrink-0"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
               {loading && (
-                <div className="flex items-center justify-center py-16 text-xs text-[#475569]">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0891B2]" />
-                  Loading case details...
+                <div className="flex items-center justify-center py-16 text-xs text-ink-secondary">
+                  <Loader2
+                    className="mr-2 h-4 w-4 animate-spin text-primary-text"
+                    aria-hidden="true"
+                  />
+                  <span>Loading case details...</span>
                 </div>
               )}
+
               {error && (
-                <div className="rounded-xl bg-[#FEF2F2] p-4 text-xs text-[#DC2626] ring-1 ring-[#FECACA]">
-                  {error}
+                <div
+                  role="alert"
+                  className="clinical-alert clinical-alert-danger flex items-center gap-2.5"
+                >
+                  <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{error}</span>
                 </div>
               )}
 
@@ -348,14 +638,14 @@ export function CasesHistoryView({
                   <section className="clinical-card p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#ECFEFF] text-[#0891B2] ring-1 ring-[#A5F3FC]">
-                          <CalendarClock className="h-5 w-5" />
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-well border border-primary-soft-border bg-primary-soft text-primary-text">
+                          <CalendarClock className="h-5 w-5" aria-hidden="true" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-bold text-[#164E63]">
+                          <h3 className="text-[15px] font-bold text-ink">
                             Longitudinal Follow-Up Tracker (Gate 8)
                           </h3>
-                          <p className="text-xs text-[#475569]">
+                          <p className="text-xs text-ink-secondary">
                             Escalates automatically if worsening at Day 7+ or unchanged at Day 14+.
                           </p>
                         </div>
@@ -363,24 +653,34 @@ export function CasesHistoryView({
 
                       <button
                         type="button"
+                        aria-expanded={formOpen}
                         onClick={() => {
                           setFormOpen((v) => !v);
                           setFuError(null);
                         }}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0891B2] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0E7490]"
+                        className={`clinical-btn text-xs ${
+                          formOpen ? "clinical-btn-secondary" : "clinical-btn-primary"
+                        }`}
                       >
-                        {formOpen ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                        {formOpen ? "Cancel" : "Log Follow-Up"}
+                        {formOpen ? (
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>{formOpen ? "Cancel" : "Log Follow-Up"}</span>
                       </button>
                     </div>
 
                     {/* Timeline */}
-                    <div className="space-y-2.5 border-l-2 border-[#CBEBF2] pl-4">
-                      <div className="relative rounded-xl bg-[#F3FAFC] px-3.5 py-2.5 ring-1 ring-[#DCECF1]">
-                        <span className="absolute -left-[22px] top-3.5 h-2.5 w-2.5 rounded-full bg-[#0891B2] ring-4 ring-white" />
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-bold text-[#164E63]">Day 0 · Initial Triage</span>
-                          <span className="font-mono text-[11px] text-[#475569]">
+                    <div className="space-y-3 border-l-2 border-line-strong pl-4">
+                      <div className="clinical-well relative px-3.5 py-3">
+                        <span
+                          aria-hidden="true"
+                          className="absolute -left-[22px] top-4 h-2.5 w-2.5 rounded-full bg-primary-text ring-4 ring-surface"
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-ink">Day 0 · Initial Triage</span>
+                          <span className="font-mono text-xs text-ink-secondary tabular-nums">
                             Itch {detail.case_context?.itch_score ?? 0}/10 · Pain{" "}
                             {detail.case_context?.pain_burning_score ?? 0}/10
                           </span>
@@ -390,54 +690,55 @@ export function CasesHistoryView({
                       {(detail.followups || []).map((fu) => (
                         <div
                           key={fu.followup_id}
-                          className={`relative rounded-xl px-3.5 py-2.5 ring-1 ${
+                          className={`relative rounded-well border px-3.5 py-3 ${
                             fu.escalated
-                              ? "bg-[#FFFBEB] ring-[#FDE68A]"
-                              : "bg-white ring-[#DCECF1]"
+                              ? "border-warning-soft-border bg-warning-soft text-warning-soft-fg"
+                              : "border-line bg-surface text-ink"
                           }`}
                         >
                           <span
-                            className={`absolute -left-[22px] top-3.5 h-2.5 w-2.5 rounded-full ring-4 ring-white ${
+                            aria-hidden="true"
+                            className={`absolute -left-[22px] top-4 h-2.5 w-2.5 rounded-full ring-4 ring-surface ${
                               fu.escalated
-                                ? "bg-[#D97706]"
+                                ? "bg-warning"
                                 : fu.followup_trend === "improving"
-                                ? "bg-[#059669]"
-                                : "bg-[#0891B2]"
+                                ? "bg-success-text"
+                                : "bg-primary-text"
                             }`}
                           />
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-[#164E63]">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`font-bold ${
+                                  fu.escalated ? "text-warning-soft-fg" : "text-ink"
+                                }`}
+                              >
                                 Day {fu.followup_day} Check-In
                               </span>
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${trendBadgeClass(
-                                  fu.followup_trend,
-                                  fu.escalated
-                                )}`}
-                              >
-                                {fu.followup_trend === "improving" && (
-                                  <TrendingUp className="h-3 w-3" />
-                                )}
-                                {fu.followup_trend === "worsening" && (
-                                  <TrendingDown className="h-3 w-3" />
-                                )}
-                                {fu.followup_trend === "unchanged" && (
-                                  <Minus className="h-3 w-3" />
-                                )}
-                                {fu.followup_trend}
-                              </span>
+                              <TrendBadge
+                                trend={fu.followup_trend}
+                                escalated={fu.escalated}
+                                label={fu.followup_trend}
+                              />
                               {fu.escalated && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#D97706] px-2 py-0.5 text-[10px] font-semibold text-white">
-                                  <AlertTriangle className="h-3 w-3" /> Gate 8 Escalated
+                                <span className="clinical-badge clinical-badge-solid-warning text-[11px]">
+                                  <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  <span>Gate 8 Escalated</span>
                                 </span>
                               )}
                             </div>
+
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[11px] text-[#475569]">
+                              <span
+                                className={`font-mono text-xs tabular-nums ${
+                                  fu.escalated ? "text-warning-soft-fg" : "text-ink-secondary"
+                                }`}
+                              >
                                 {fu.itch_score != null ? `Itch ${fu.itch_score}/10` : ""}
                                 {fu.itch_score != null && fu.pain_burning_score != null ? " · " : ""}
-                                {fu.pain_burning_score != null ? `Pain ${fu.pain_burning_score}/10` : ""}
+                                {fu.pain_burning_score != null
+                                  ? `Pain ${fu.pain_burning_score}/10`
+                                  : ""}
                               </span>
                               <button
                                 type="button"
@@ -445,18 +746,24 @@ export function CasesHistoryView({
                                 onClick={() => handleDeleteFollowup(fu.followup_id)}
                                 title={`Delete Day ${fu.followup_day} check-in`}
                                 aria-label={`Delete Day ${fu.followup_day} check-in`}
-                                className="cursor-pointer rounded-md p-1 text-[#64748B] transition hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                                className="clinical-icon-btn border-line text-ink-muted hover:border-danger-soft-border hover:bg-danger-soft hover:text-danger-text"
                               >
                                 {deletingFuId === fu.followup_id ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                                 ) : (
-                                  <Trash2 className="h-3 w-3" />
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 )}
                               </button>
                             </div>
                           </div>
                           {fu.notes && (
-                            <p className="mt-1 text-xs text-[#475569]">{fu.notes}</p>
+                            <p
+                              className={`mt-1.5 text-xs leading-relaxed ${
+                                fu.escalated ? "text-warning-soft-fg" : "text-ink-secondary"
+                              }`}
+                            >
+                              {fu.notes}
+                            </p>
                           )}
                         </div>
                       ))}
@@ -464,60 +771,79 @@ export function CasesHistoryView({
 
                     {/* Log Follow-Up Form */}
                     {formOpen && (
-                      <form
-                        onSubmit={handleLogFollowup}
-                        className="space-y-4 rounded-2xl bg-[#F3FAFC] p-4 ring-1 ring-[#CBEBF2]"
-                      >
+                      <form onSubmit={handleLogFollowup} className="clinical-well space-y-4 p-4">
                         {fuError && (
-                          <div className="rounded-xl bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#DC2626] ring-1 ring-[#FECACA]">
-                            {fuError}
+                          <div
+                            role="alert"
+                            className="clinical-alert clinical-alert-danger flex items-center gap-2"
+                          >
+                            <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>{fuError}</span>
                           </div>
                         )}
 
                         <div className="grid gap-3 sm:grid-cols-12">
                           <div className="sm:col-span-4">
-                            <label className="block text-xs font-semibold text-[#164E63]">
+                            <label
+                              htmlFor={dayId}
+                              className="block text-xs font-semibold text-ink"
+                            >
                               Follow-Up Day
                             </label>
                             <input
+                              id={dayId}
                               type="number"
                               min={minNextDay}
                               max={365}
                               required
+                              aria-invalid={dayInvalid}
                               value={fuDay}
                               onChange={(e) => setFuDay(Number(e.target.value) || minNextDay)}
-                              className={`mt-1.5 h-10 w-full rounded-xl bg-white px-3 font-mono text-sm font-semibold text-[#164E63] ring-1 focus:ring-2 focus:outline-none ${
-                                dayInvalid
-                                  ? "ring-[#DC2626] focus:ring-[#DC2626]"
-                                  : "ring-[#CBEBF2] focus:ring-[#0891B2]"
+                              className={`clinical-input mt-1.5 font-mono font-semibold tabular-nums ${
+                                dayInvalid ? "border-danger focus:border-danger" : ""
                               }`}
                             />
                             {maxLoggedDay > 0 && (
-                              <p className={`mt-1 text-[11px] ${dayInvalid ? "font-semibold text-[#DC2626]" : "text-[#475569]"}`}>
+                              <p
+                                className={`mt-1 text-xs ${
+                                  dayInvalid ? "font-semibold text-danger-text" : "text-ink-secondary"
+                                }`}
+                              >
                                 Must be Day {minNextDay} or later
                               </p>
                             )}
                           </div>
 
                           <div className="sm:col-span-8">
-                            <label className="block text-xs font-semibold text-[#164E63]">
+                            <span
+                              id={trendLabelId}
+                              className="block text-xs font-semibold text-ink"
+                            >
                               Clinical Progress Trend
-                            </label>
-                            <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                              {TREND_OPTIONS.map((opt) => (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  onClick={() => setFuTrend(opt.value)}
-                                  className={`cursor-pointer rounded-xl px-2.5 py-2 text-center text-xs font-semibold transition ${
-                                    fuTrend === opt.value
-                                      ? opt.activeClass
-                                      : "bg-white text-[#164E63] ring-1 ring-[#CBEBF2] hover:bg-[#E8F1F6]"
-                                  }`}
-                                >
-                                  {opt.label}
-                                </button>
-                              ))}
+                            </span>
+                            <div
+                              role="group"
+                              aria-labelledby={trendLabelId}
+                              className="mt-1.5 grid grid-cols-3 gap-2"
+                            >
+                              {TREND_OPTIONS.map((opt) => {
+                                const selected = fuTrend === opt.value;
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() => setFuTrend(opt.value)}
+                                    className={`min-h-11 cursor-pointer rounded-input border px-2.5 py-2 text-center text-xs font-semibold transition-[background-color,border-color,color,transform] duration-[160ms] ease-[var(--ease-out)] ${
+                                      selected
+                                        ? opt.activeClass
+                                        : "border-line-control bg-surface text-ink hover:bg-surface-hover"
+                                    }`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
                         </div>
@@ -525,12 +851,15 @@ export function CasesHistoryView({
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div>
                             <div className="flex justify-between text-xs">
-                              <span className="font-semibold text-[#475569]">Current Itch</span>
-                              <span className="font-mono font-bold text-[#0891B2]">
+                              <label htmlFor={itchId} className="font-semibold text-ink-secondary">
+                                Current Itch
+                              </label>
+                              <span className="font-mono font-bold text-primary-text tabular-nums">
                                 {fuItch}/10
                               </span>
                             </div>
                             <input
+                              id={itchId}
                               type="range"
                               min={0}
                               max={10}
@@ -542,14 +871,15 @@ export function CasesHistoryView({
 
                           <div>
                             <div className="flex justify-between text-xs">
-                              <span className="font-semibold text-[#475569]">
+                              <label htmlFor={painId} className="font-semibold text-ink-secondary">
                                 Current Pain / Burning
-                              </span>
-                              <span className="font-mono font-bold text-[#B45309]">
+                              </label>
+                              <span className="font-mono font-bold text-warning-text tabular-nums">
                                 {fuPain}/10
                               </span>
                             </div>
                             <input
+                              id={painId}
                               type="range"
                               min={0}
                               max={10}
@@ -561,22 +891,26 @@ export function CasesHistoryView({
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-[#164E63]">
+                          <label
+                            htmlFor={notesId}
+                            className="block text-xs font-semibold text-ink"
+                          >
                             Progress Notes (Optional)
                           </label>
                           <input
+                            id={notesId}
                             type="text"
                             maxLength={500}
                             value={fuNotes}
                             onChange={(e) => setFuNotes(e.target.value)}
                             placeholder="e.g., Border still expanding after 7 days of OTC cream..."
-                            className="mt-1.5 h-10 w-full rounded-xl bg-white px-3.5 text-xs text-[#164E63] ring-1 ring-[#CBEBF2] placeholder:text-[#64748B] focus:ring-2 focus:ring-[#0891B2] focus:outline-none"
+                            className="clinical-input mt-1.5"
                           />
                         </div>
 
                         {willEscalatePreview && (
-                          <div className="flex items-start gap-2 rounded-xl bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E] ring-1 ring-[#FDE68A]">
-                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
+                          <div className="clinical-alert clinical-alert-warning flex items-start gap-2.5">
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                             <span>
                               Gate 8 will trigger an in-person dermatologist escalation notice for Day {fuDay} ({fuTrend}).
                             </span>
@@ -587,14 +921,16 @@ export function CasesHistoryView({
                           <button
                             type="submit"
                             disabled={submittingFu || dayInvalid}
-                            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#059669] px-5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#047857] disabled:opacity-60"
+                            className="clinical-btn clinical-btn-cta w-full sm:w-auto"
                           >
                             {submittingFu ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                             ) : (
-                              <CheckCircle2 className="h-4 w-4" />
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                             )}
-                            {submittingFu ? "Running Gate 8..." : "Save & Run Gate 8 Check"}
+                            <span>
+                              {submittingFu ? "Running Gate 8..." : "Save & Run Gate 8 Check"}
+                            </span>
                           </button>
                         </div>
                       </form>

@@ -1,108 +1,1008 @@
 @import "tailwindcss";
 
-/* Tokens from design-system/nidaan-rx/MASTER.md (ui-ux-pro-max) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Nidaan-Rx Clinical Design System (design-system/nidaan-rx/MASTER.md)
+   Three-Layer Architecture: Primitive (--p-*) -> Semantic (--s-*) -> Component
+   ========================================================================== */
+
 :root {
-  --color-primary: #0891B2;
-  --color-primary-dark: #0E7490;
-  --color-secondary: #22D3EE;
-  --color-accent: #059669;
-  --color-accent-dark: #047857;
-  --color-background: #ECFEFF;
-  --color-canvas: #F3FAFC;
-  --color-foreground: #164E63;
-  --color-card: #FFFFFF;
-  --color-muted: #E8F1F6;
-  --color-muted-foreground: #475569;
-  --color-border: #CBEBF2;
-  --color-destructive: #DC2626;
-  --color-ring: #0891B2;
+  color-scheme: light;
+
+  /* ------------------------------------------------------------------------
+     Layer 1: Primitive Tokens (raw design values, theme-agnostic)
+     ------------------------------------------------------------------------ */
+  --p-white: #ffffff;
+
+  /* Light Mineral Neutrals (skin-tone neutral porcelain) */
+  --p-mineral-50: #f5f7f8;
+  --p-mineral-100: #eef3f6;
+  --p-mineral-150: #e4ecf0;
+  --p-mineral-200: #dce4e8;
+  --p-mineral-300: #c2d0d8;
+  --p-mineral-400: #76909e;
+  --p-mineral-500: #526877;
+  --p-mineral-600: #3f5563;
+  --p-mineral-900: #0f2933;
+
+  /* Dark Night-Clinic Obsidian Neutrals */
+  --p-obsidian-950: #0b1319;
+  --p-obsidian-900: #111d26;
+  --p-obsidian-850: #14232e;
+  --p-obsidian-800: #172631;
+  --p-obsidian-750: #1d303d;
+  --p-obsidian-700: #223644;
+  --p-obsidian-600: #2d4759;
+  --p-obsidian-500: #57778b;
+  --p-obsidian-400: #8fa5b3;
+  --p-obsidian-300: #b3c4ce;
+  --p-obsidian-100: #ecf4f7;
+
+  /* Clinical Cerulean Teal */
+  --p-teal-50: #e6f4f7;
+  --p-teal-200: #a8d8e3;
+  --p-teal-300: #7ce2f4;
+  --p-teal-400: #4fd1e8;
+  --p-teal-500: #0e7c96;
+  --p-teal-600: #0b6e87;
+  --p-teal-700: #0a667e;
+  --p-teal-800: #08586d;
+  --p-teal-900: #084f63;
+  --p-teal-920: #1e5568;
+  --p-teal-950: #102b36;
+
+  /* Pharmacy Emerald */
+  --p-emerald-50: #ecfdf5;
+  --p-emerald-200: #a7f3d0;
+  --p-emerald-300: #6ee7b7;
+  --p-emerald-400: #34d399;
+  --p-emerald-500: #05825e;
+  --p-emerald-600: #047857;
+  --p-emerald-700: #065f46;
+  --p-emerald-850: #1b5e4a;
+  --p-emerald-950: #0d2821;
+
+  /* Clinical Amber */
+  --p-amber-50: #fef7e6;
+  --p-amber-200: #f3d382;
+  --p-amber-300: #fcd34d;
+  --p-amber-400: #fbbf24;
+  --p-amber-700: #b45309;
+  --p-amber-800: #854d0e;
+  --p-amber-850: #6b4e16;
+  --p-amber-900: #92400e;
+  --p-amber-950: #291f0d;
+
+  /* Clinical Crimson */
+  --p-red-50: #fdf2f2;
+  --p-red-200: #f5bdbd;
+  --p-red-300: #fca5a5;
+  --p-red-400: #f87171;
+  --p-red-700: #b91c1c;
+  --p-red-800: #991b1b;
+  --p-red-850: #7f2931;
+  --p-red-900: #7f1d1d;
+  --p-red-950: #2b1418;
+
+  /* Spacing Scale (4px base rhythm) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Radius Scale */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-pill: 9999px;
+
+  /* Motion Curves & Durations (Emil Kowalski Craft Spec) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 140ms;
+  --duration-fast: 160ms;
+  --duration-normal: 220ms;
+  --duration-drawer: 320ms;
+
+  /* Z-Index Scale */
+  --z-sticky: 30;
+  --z-drawer: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+
+  /* ------------------------------------------------------------------------
+     Layer 2: Semantic Tokens (Light Mode Default)
+     ------------------------------------------------------------------------ */
+  --s-canvas: var(--p-mineral-50);
+  --s-surface: var(--p-white);
+  --s-surface-elevated: var(--p-white);
+  --s-surface-subtle: var(--p-mineral-100);
+  --s-surface-muted: var(--p-mineral-150);
+  --s-surface-hover: #d7e2e8;
+  --s-scrim: rgb(15 41 51 / 0.42);
+
+  --s-ink: var(--p-mineral-900);
+  --s-ink-secondary: var(--p-mineral-600);
+  --s-ink-muted: var(--p-mineral-500);
+
+  --s-line: var(--p-mineral-200);
+  --s-line-strong: var(--p-mineral-300);
+  --s-line-control: var(--p-mineral-400);
+  --s-ring: var(--p-teal-600);
+
+  --s-primary: var(--p-teal-600);
+  --s-primary-hover: var(--p-teal-800);
+  --s-primary-fg: var(--p-white);
+  --s-primary-text: var(--p-teal-700);
+  --s-primary-soft: var(--p-teal-50);
+  --s-primary-soft-fg: var(--p-teal-900);
+  --s-primary-soft-border: var(--p-teal-200);
+
+  --s-accent: var(--p-emerald-600);
+  --s-accent-hover: var(--p-emerald-700);
+  --s-accent-fg: var(--p-white);
+  --s-success-text: var(--p-emerald-600);
+  --s-success-soft: var(--p-emerald-50);
+  --s-success-soft-fg: var(--p-emerald-700);
+  --s-success-soft-border: var(--p-emerald-200);
+
+  --s-warning: var(--p-amber-700);
+  --s-warning-hover: var(--p-amber-900);
+  --s-warning-fg: var(--p-white);
+  --s-warning-text: var(--p-amber-800);
+  --s-warning-soft: var(--p-amber-50);
+  --s-warning-soft-fg: var(--p-amber-800);
+  --s-warning-soft-border: var(--p-amber-200);
+
+  --s-danger: var(--p-red-700);
+  --s-danger-hover: var(--p-red-800);
+  --s-danger-fg: var(--p-white);
+  --s-danger-text: var(--p-red-700);
+  --s-danger-soft: var(--p-red-50);
+  --s-danger-soft-fg: var(--p-red-800);
+  --s-danger-soft-border: var(--p-red-200);
+
+  --s-selection-bg: rgb(11 110 135 / 0.16);
+  --s-brand-panel: linear-gradient(155deg, #094d60 0%, #0b6e87 52%, #065f46 100%);
+
+  /* Elevation Shadows */
+  --shadow-xs: 0 1px 2px rgb(15 41 51 / 0.06);
+  --shadow-card:
+    0 1px 2px rgb(15 41 51 / 0.04),
+    0 8px 24px -10px rgb(15 41 51 / 0.08);
+  --shadow-dock:
+    0 4px 12px rgb(15 41 51 / 0.08),
+    0 16px 36px -12px rgb(11 110 135 / 0.18);
+  --shadow-overlay: 0 24px 48px -12px rgb(15 41 51 / 0.22);
+
+  /* Legacy Variable Aliases (kept for backwards compatibility) */
+  --color-primary-dark: var(--s-primary-hover);
+  --color-secondary: var(--p-teal-400);
+  --color-accent-dark: var(--s-accent-hover);
+
+  /* ------------------------------------------------------------------------
+     Layer 3: Component Tokens (derive exclusively from Semantic + Radius)
+     ------------------------------------------------------------------------ */
+  --card-bg: var(--s-surface);
+  --card-fg: var(--s-ink);
+  --card-border: var(--s-line);
+  --card-radius: var(--r-xl);
+  --card-shadow: var(--shadow-card);
+
+  --btn-primary-bg: var(--s-primary);
+  --btn-primary-hover: var(--s-primary-hover);
+  --btn-primary-fg: var(--s-primary-fg);
+  --btn-cta-bg: var(--s-accent);
+  --btn-cta-hover: var(--s-accent-hover);
+  --btn-cta-fg: var(--s-accent-fg);
+  --btn-radius: var(--r-pill);
+
+  --input-bg: var(--s-surface-subtle);
+  --input-focus-bg: var(--s-surface);
+  --input-fg: var(--s-ink);
+  --input-placeholder: var(--s-ink-muted);
+  --input-border: var(--s-line-control);
+  --input-radius: var(--r-md);
 }
 
+/* Dark Mode Semantic Overrides */
+html.dark {
+  color-scheme: dark;
+
+  --s-canvas: var(--p-obsidian-950);
+  --s-surface: var(--p-obsidian-900);
+  --s-surface-elevated: var(--p-obsidian-850);
+  --s-surface-subtle: var(--p-obsidian-800);
+  --s-surface-muted: var(--p-obsidian-750);
+  --s-surface-hover: #253b4b;
+  --s-scrim: rgb(4 10 15 / 0.72);
+
+  --s-ink: var(--p-obsidian-100);
+  --s-ink-secondary: var(--p-obsidian-300);
+  --s-ink-muted: var(--p-obsidian-400);
+
+  --s-line: var(--p-obsidian-700);
+  --s-line-strong: var(--p-obsidian-600);
+  --s-line-control: var(--p-obsidian-500);
+  --s-ring: var(--p-teal-400);
+
+  --s-primary: var(--p-teal-600);
+  --s-primary-hover: var(--p-teal-500);
+  --s-primary-fg: var(--p-white);
+  --s-primary-text: var(--p-teal-400);
+  --s-primary-soft: var(--p-teal-950);
+  --s-primary-soft-fg: var(--p-teal-300);
+  --s-primary-soft-border: var(--p-teal-920);
+
+  --s-accent: var(--p-emerald-600);
+  --s-accent-hover: var(--p-emerald-500);
+  --s-accent-fg: var(--p-white);
+  --s-success-text: var(--p-emerald-400);
+  --s-success-soft: var(--p-emerald-950);
+  --s-success-soft-fg: var(--p-emerald-300);
+  --s-success-soft-border: var(--p-emerald-850);
+
+  --s-warning: var(--p-amber-700);
+  --s-warning-hover: var(--p-amber-900);
+  --s-warning-fg: var(--p-white);
+  --s-warning-text: var(--p-amber-400);
+  --s-warning-soft: var(--p-amber-950);
+  --s-warning-soft-fg: var(--p-amber-300);
+  --s-warning-soft-border: var(--p-amber-850);
+
+  --s-danger: var(--p-red-700);
+  --s-danger-hover: var(--p-red-800);
+  --s-danger-fg: var(--p-white);
+  --s-danger-text: var(--p-red-300);
+  --s-danger-soft: var(--p-red-950);
+  --s-danger-soft-fg: #fecaca;
+  --s-danger-soft-border: var(--p-red-850);
+
+  --s-selection-bg: rgb(79 209 232 / 0.28);
+  --s-brand-panel: linear-gradient(155deg, #072b38 0%, #094d60 55%, #053e32 100%);
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-card:
+    0 1px 2px rgb(0 0 0 / 0.35),
+    0 12px 28px -12px rgb(0 0 0 / 0.55);
+  --shadow-dock:
+    0 8px 20px rgb(0 0 0 / 0.45),
+    0 20px 40px -14px rgb(0 0 0 / 0.65);
+  --shadow-overlay: 0 28px 56px -14px rgb(0 0 0 / 0.72);
+}
+
+/* ==========================================================================
+   Tailwind v4 @theme inline Utility Bindings
+   Maps runtime semantic variables to first-class Tailwind utilities.
+   ========================================================================== */
 @theme inline {
   --font-heading: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-noto), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: var(--s-canvas);
+  --color-background: var(--s-canvas);
+  --color-foreground: var(--s-ink);
+  --color-surface: var(--s-surface);
+  --color-surface-elevated: var(--s-surface-elevated);
+  --color-surface-subtle: var(--s-surface-subtle);
+  --color-surface-muted: var(--s-surface-muted);
+  --color-surface-hover: var(--s-surface-hover);
+  --color-card: var(--s-surface);
+  --color-muted: var(--s-surface-muted);
+  --color-muted-foreground: var(--s-ink-secondary);
+  --color-scrim: var(--s-scrim);
+
+  --color-ink: var(--s-ink);
+  --color-ink-secondary: var(--s-ink-secondary);
+  --color-ink-muted: var(--s-ink-muted);
+
+  --color-line: var(--s-line);
+  --color-line-strong: var(--s-line-strong);
+  --color-line-control: var(--s-line-control);
+  --color-border: var(--s-line);
+  --color-ring: var(--s-ring);
+
+  --color-primary: var(--s-primary);
+  --color-primary-hover: var(--s-primary-hover);
+  --color-primary-fg: var(--s-primary-fg);
+  --color-primary-text: var(--s-primary-text);
+  --color-primary-soft: var(--s-primary-soft);
+  --color-primary-soft-fg: var(--s-primary-soft-fg);
+  --color-primary-soft-border: var(--s-primary-soft-border);
+
+  --color-accent: var(--s-accent);
+  --color-accent-hover: var(--s-accent-hover);
+  --color-accent-fg: var(--s-accent-fg);
+  --color-success-text: var(--s-success-text);
+  --color-success-soft: var(--s-success-soft);
+  --color-success-soft-fg: var(--s-success-soft-fg);
+  --color-success-soft-border: var(--s-success-soft-border);
+
+  --color-warning: var(--s-warning);
+  --color-warning-hover: var(--s-warning-hover);
+  --color-warning-fg: var(--s-warning-fg);
+  --color-warning-text: var(--s-warning-text);
+  --color-warning-soft: var(--s-warning-soft);
+  --color-warning-soft-fg: var(--s-warning-soft-fg);
+  --color-warning-soft-border: var(--s-warning-soft-border);
+
+  --color-danger: var(--s-danger);
+  --color-destructive: var(--s-danger);
+  --color-danger-hover: var(--s-danger-hover);
+  --color-danger-fg: var(--s-danger-fg);
+  --color-danger-text: var(--s-danger-text);
+  --color-danger-soft: var(--s-danger-soft);
+  --color-danger-soft-fg: var(--s-danger-soft-fg);
+  --color-danger-soft-border: var(--s-danger-soft-border);
+
+  --radius-control: var(--r-sm);
+  --radius-input: var(--r-md);
+  --radius-well: var(--r-lg);
+  --radius-card: var(--r-xl);
 }
 
-html {
-  scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* ==========================================================================
+   Base Document & Accessibility Rules
+   ========================================================================== */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 84px;
+    scroll-padding-bottom: 96px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scrollbar-color: var(--s-line-control) transparent;
+    scrollbar-width: thin;
+  }
+
+  body {
+    background-color: var(--s-canvas);
+    color: var(--s-ink);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+  }
+
+  ::selection {
+    background-color: var(--s-selection-bg);
+    color: var(--s-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--s-ring);
+    outline-offset: 2px;
+  }
+
+  /* Theme-aware scrollbars */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--s-line-strong);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: var(--r-pill);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--s-line-control);
+  }
+
+  /* Tactile press feedback with explicit properties (no transition: all) */
+  button,
+  [role="switch"],
+  [role="tab"] {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  button:not(:disabled):not(.no-press-scale):active,
+  [role="switch"]:not(:disabled):active,
+  [role="tab"]:not(:disabled):active {
+    transform: scale(0.97);
+    transition-duration: var(--duration-press);
+  }
 }
 
-h1, h2, h3, h4 {
-  font-family: var(--font-heading);
+/* ==========================================================================
+   Reusable Clinical Component Classes
+   Placed in @layer components so Tailwind spacing/layout utilities compose cleanly.
+   ========================================================================== */
+@layer components {
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .skip-link {
+    position: fixed;
+    left: 1rem;
+    top: -4rem;
+    z-index: var(--z-toast);
+    border-radius: var(--r-pill);
+    background-color: var(--s-primary);
+    color: var(--s-primary-fg);
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-overlay);
+    transition: top var(--duration-fast) var(--ease-out);
+  }
+  .skip-link:focus-visible {
+    top: 1rem;
+  }
+
+  /* Shell Chrome */
+  .clinical-header {
+    border-bottom: 1px solid var(--s-line);
+    background-color: color-mix(in oklab, var(--s-surface-elevated) 88%, transparent);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+
+  .clinical-dock {
+    border-radius: var(--r-pill);
+    border: 1px solid var(--s-line-strong);
+    background-color: color-mix(in oklab, var(--s-surface-elevated) 92%, transparent);
+    box-shadow: var(--shadow-dock);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+
+  .clinical-nav-rail {
+    background-color: var(--s-surface-muted);
+    border: 1px solid var(--s-line);
+    border-radius: var(--r-pill);
+    padding: 0.25rem;
+  }
+
+  .clinical-nav-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 0.875rem;
+    border-radius: var(--r-pill);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--s-ink-secondary);
+    cursor: pointer;
+  }
+  .clinical-nav-pill[aria-current="page"],
+  .clinical-nav-pill.is-active {
+    background-color: var(--s-surface);
+    color: var(--s-primary-text);
+    box-shadow: var(--shadow-xs);
+  }
+  .clinical-nav-pill:disabled {
+    cursor: not-allowed;
+    color: var(--s-ink-muted);
+    opacity: 0.55;
+  }
+
+  .clinical-brand-panel {
+    background: var(--s-brand-panel);
+    color: var(--p-white);
+  }
+
+  /* Surface Tiers (distinct elevation hierarchy) */
+  .clinical-card {
+    background-color: var(--card-bg);
+    color: var(--card-fg);
+    border-radius: var(--card-radius);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--card-shadow);
+  }
+
+  .clinical-well {
+    background-color: var(--s-surface-subtle);
+    color: var(--s-ink);
+    border-radius: var(--r-lg);
+    border: 1px solid var(--s-line);
+  }
+
+  .clinical-card-highlight {
+    background-color: var(--s-primary-soft);
+    color: var(--s-ink);
+    border-radius: var(--r-lg);
+    border: 1px solid var(--s-primary-soft-border);
+  }
+
+  /* Buttons (>= 44px touch target & >= 4.5:1 WCAG AA contrast) */
+  .clinical-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.5rem 1.25rem;
+    border-radius: var(--btn-radius);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out),
+      transform var(--duration-press) var(--ease-out),
+      opacity var(--duration-fast) var(--ease-out);
+  }
+  .clinical-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .clinical-btn-compact {
+    min-height: 36px;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.75rem;
+  }
+
+  .clinical-btn-primary {
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+    box-shadow: var(--shadow-xs);
+  }
+  .clinical-btn-cta {
+    background-color: var(--btn-cta-bg);
+    color: var(--btn-cta-fg);
+    box-shadow: var(--shadow-xs);
+  }
+  .clinical-btn-secondary {
+    background-color: var(--s-surface-muted);
+    color: var(--s-ink);
+    border-color: var(--s-line);
+  }
+  .clinical-btn-outline {
+    background-color: var(--s-surface);
+    color: var(--s-ink);
+    border-color: var(--s-line-strong);
+  }
+  .clinical-btn-ghost {
+    background-color: transparent;
+    color: var(--s-ink-secondary);
+  }
+  .clinical-btn-warning {
+    background-color: var(--s-warning);
+    color: var(--s-warning-fg);
+    box-shadow: var(--shadow-xs);
+  }
+  .clinical-btn-danger {
+    background-color: var(--s-danger);
+    color: var(--s-danger-fg);
+    box-shadow: var(--shadow-xs);
+  }
+  .clinical-btn-danger-soft {
+    background-color: var(--s-surface);
+    color: var(--s-danger-text);
+    border-color: var(--s-danger-soft-border);
+  }
+
+  .clinical-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--r-pill);
+    background-color: var(--s-surface);
+    color: var(--s-ink);
+    border: 1px solid var(--s-line-strong);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out),
+      transform var(--duration-press) var(--ease-out);
+  }
+
+  /* Chips / Selectable Pills */
+  .clinical-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--r-pill);
+    font-size: 0.75rem;
+    font-weight: 600;
+    background-color: var(--s-surface-muted);
+    color: var(--s-ink-secondary);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .clinical-chip[aria-pressed="true"],
+  .clinical-chip.is-active {
+    background-color: var(--s-primary);
+    color: var(--s-primary-fg);
+    box-shadow: var(--shadow-xs);
+  }
+
+  /* Semantic Badges */
+  .clinical-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: var(--r-pill);
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    border: 1px solid transparent;
+  }
+  .clinical-badge-neutral {
+    background-color: var(--s-surface-muted);
+    color: var(--s-ink-secondary);
+    border-color: var(--s-line);
+  }
+  .clinical-badge-info {
+    background-color: var(--s-primary-soft);
+    color: var(--s-primary-soft-fg);
+    border-color: var(--s-primary-soft-border);
+  }
+  .clinical-badge-success {
+    background-color: var(--s-success-soft);
+    color: var(--s-success-soft-fg);
+    border-color: var(--s-success-soft-border);
+  }
+  .clinical-badge-warning {
+    background-color: var(--s-warning-soft);
+    color: var(--s-warning-soft-fg);
+    border-color: var(--s-warning-soft-border);
+  }
+  .clinical-badge-danger {
+    background-color: var(--s-danger-soft);
+    color: var(--s-danger-soft-fg);
+    border-color: var(--s-danger-soft-border);
+  }
+  .clinical-badge-solid-primary {
+    background-color: var(--s-primary);
+    color: var(--s-primary-fg);
+  }
+  .clinical-badge-solid-success {
+    background-color: var(--s-accent);
+    color: var(--s-accent-fg);
+  }
+  .clinical-badge-solid-warning {
+    background-color: var(--s-warning);
+    color: var(--s-warning-fg);
+  }
+  .clinical-badge-solid-danger {
+    background-color: var(--s-danger);
+    color: var(--s-danger-fg);
+  }
+
+  /* Semantic Alerts & Hard-Stop Escalations */
+  .clinical-alert {
+    border-radius: var(--r-lg);
+    border: 1px solid var(--s-line);
+    padding: 0.875rem 1rem;
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+  .clinical-alert-info {
+    background-color: var(--s-primary-soft);
+    color: var(--s-primary-soft-fg);
+    border-color: var(--s-primary-soft-border);
+  }
+  .clinical-alert-success {
+    background-color: var(--s-success-soft);
+    color: var(--s-success-soft-fg);
+    border-color: var(--s-success-soft-border);
+  }
+  .clinical-alert-warning {
+    background-color: var(--s-warning-soft);
+    color: var(--s-warning-soft-fg);
+    border-color: var(--s-warning-soft-border);
+  }
+  .clinical-alert-danger {
+    background-color: var(--s-danger-soft);
+    color: var(--s-danger-soft-fg);
+    border-color: var(--s-danger-soft-border);
+  }
+  .clinical-alert-hardstop {
+    background-color: var(--s-danger-soft);
+    color: var(--s-danger-soft-fg);
+    border: 2px solid var(--s-danger);
+    border-radius: var(--r-xl);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-xs);
+  }
+
+  /* Form Controls */
+  .clinical-input {
+    min-height: 44px;
+    width: 100%;
+    border-radius: var(--input-radius);
+    background-color: var(--input-bg);
+    color: var(--input-fg);
+    border: 1px solid var(--input-border);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .clinical-input::placeholder {
+    color: var(--input-placeholder);
+  }
+  .clinical-input:focus,
+  .clinical-input:focus-visible {
+    outline: none;
+    background-color: var(--input-focus-bg);
+    border-color: var(--s-ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--s-ring) 20%, transparent);
+  }
+  .clinical-input:disabled {
+    background-color: var(--s-surface-muted);
+    color: var(--s-ink-muted);
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+
+  /* Theme-Aware Dropzones & Preserved Upload Slot */
+  .upload-slot {
+    background-color: var(--s-primary-soft);
+    border: 1px solid var(--s-primary-soft-border);
+    color: var(--s-primary-text);
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+
+  .clinical-dropzone {
+    background-color: var(--s-surface-subtle);
+    color: var(--s-ink);
+    border: 1.5px dashed var(--s-line-control);
+    border-radius: var(--r-lg);
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .clinical-dropzone.is-dragover {
+    border-style: solid;
+    border-color: var(--s-ring);
+    background-color: var(--s-primary-soft);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--s-ring) 18%, transparent);
+  }
+  .clinical-dropzone.is-filled {
+    border-style: solid;
+    border-color: var(--s-line-strong);
+    background-color: var(--s-surface-subtle);
+  }
+
+  /* Theme-Aware Clinical Range Slider */
+  input[type="range"].clinical-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    border-radius: var(--r-pill);
+    background: var(--s-surface-muted);
+    border: 1px solid var(--s-line);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"].clinical-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--r-pill);
+    background: var(--s-surface);
+    border: 2px solid var(--s-primary-text);
+    box-shadow: var(--shadow-xs);
+    cursor: pointer;
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+  input[type="range"].clinical-slider::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--r-pill);
+    background: var(--s-surface);
+    border: 2px solid var(--s-primary-text);
+    box-shadow: var(--shadow-xs);
+    cursor: pointer;
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  /* Overlays, Drawers & Modals (No scale(0) origins) */
+  .clinical-scrim {
+    background-color: var(--s-scrim);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    animation: nidaanScrimIn var(--duration-normal) var(--ease-out) both;
+  }
+
+  .clinical-drawer-panel {
+    background-color: var(--s-canvas);
+    color: var(--s-ink);
+    border-left: 1px solid var(--s-line-strong);
+    box-shadow: var(--shadow-overlay);
+    animation: nidaanDrawerIn var(--duration-drawer) var(--ease-drawer) both;
+  }
+
+  .clinical-modal-panel {
+    background-color: var(--s-surface);
+    color: var(--s-ink);
+    border: 1px solid var(--s-line);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow-overlay);
+    animation: nidaanModalIn var(--duration-normal) var(--ease-out) both;
+  }
+
+  /* Controlled Stagger Reveal (non-blocking, <= 140ms max delay) */
+  .clinical-stagger > * {
+    animation: nidaanFadeSlideIn var(--duration-normal) var(--ease-out) both;
+  }
+  .clinical-stagger > *:nth-child(1) { animation-delay: 0ms; }
+  .clinical-stagger > *:nth-child(2) { animation-delay: 35ms; }
+  .clinical-stagger > *:nth-child(3) { animation-delay: 65ms; }
+  .clinical-stagger > *:nth-child(4) { animation-delay: 90ms; }
+  .clinical-stagger > *:nth-child(5) { animation-delay: 110ms; }
+  .clinical-stagger > *:nth-child(n + 6) { animation-delay: 130ms; }
 }
 
-/* Visible accessible focus rings */
-:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: 2px;
+/* Pointer-Device Hover Gate (prevents sticky hover transforms on touchscreens) */
+@media (hover: hover) and (pointer: fine) {
+  .clinical-nav-pill:not(:disabled):not([aria-current="page"]):not(.is-active):hover {
+    color: var(--s-ink);
+  }
+  .clinical-btn-primary:not(:disabled):hover {
+    background-color: var(--btn-primary-hover);
+  }
+  .clinical-btn-cta:not(:disabled):hover {
+    background-color: var(--btn-cta-hover);
+  }
+  .clinical-btn-secondary:not(:disabled):hover,
+  .clinical-chip:not([aria-pressed="true"]):not(.is-active):hover {
+    background-color: var(--s-surface-hover);
+    color: var(--s-ink);
+  }
+  .clinical-btn-outline:not(:disabled):hover,
+  .clinical-icon-btn:not(:disabled):hover {
+    background-color: var(--s-surface-subtle);
+    border-color: var(--s-ring);
+  }
+  .clinical-btn-ghost:not(:disabled):hover {
+    background-color: var(--s-surface-subtle);
+    color: var(--s-ink);
+  }
+  .clinical-btn-warning:not(:disabled):hover {
+    background-color: var(--s-warning-hover);
+  }
+  .clinical-btn-danger:not(:disabled):hover {
+    background-color: var(--s-danger-hover);
+  }
+  .clinical-btn-danger-soft:not(:disabled):hover {
+    background-color: var(--s-danger-soft);
+  }
+  .clinical-dropzone:not(.is-filled):hover {
+    border-color: var(--s-ring);
+    background-color: var(--s-surface-muted);
+  }
+  input[type="range"].clinical-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.08);
+  }
+  input[type="range"].clinical-slider::-moz-range-thumb:hover {
+    transform: scale(1.08);
+  }
+  .clinical-hover-lift:hover {
+    transform: scale(1.03);
+  }
 }
 
-/* Hide scrollbars on compact horizontal mobile nav rails */
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+/* Entrance Keyframes (transform + opacity only, never scale(0)) */
+@keyframes nidaanScrimIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-/* Soft depth card aligned with MASTER.md (clean light elevation, zero heavy neon) */
-.clinical-card {
-  background: var(--color-card);
-  border-radius: 22px;
-  border: 1px solid rgba(8, 145, 178, 0.14);
-  box-shadow:
-    -3px -3px 12px rgba(255, 255, 255, 0.9),
-    0 1px 2px rgba(22, 78, 99, 0.04),
-    0 12px 28px -12px rgba(8, 145, 178, 0.12);
+@keyframes nidaanDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
-input[type="range"].clinical-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 6px;
-  border-radius: 999px;
-  background: #DCECF1;
-  outline: none;
+@keyframes nidaanModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
-input[type="range"].clinical-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: #FFFFFF;
-  border: 2px solid #0891B2;
-  box-shadow: 0 2px 6px rgba(8, 145, 178, 0.25);
-  cursor: pointer;
-  transition: transform 150ms ease;
+@keyframes nidaanFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-input[type="range"].clinical-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.08);
+@keyframes nidaanFadeOnly {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-input[type="range"].clinical-slider::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: #FFFFFF;
-  border: 2px solid #0891B2;
-  box-shadow: 0 2px 6px rgba(8, 145, 178, 0.25);
-  cursor: pointer;
-}
-
+/* Reduced Motion: remove spatial movement while preserving gentle opacity/color cues */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+
+  button,
+  [role="switch"],
+  [role="tab"],
+  .clinical-btn,
+  .clinical-icon-btn,
+  .clinical-chip,
+  .clinical-input,
+  .clinical-dropzone,
+  .upload-slot {
+    transition-property: color, background-color, border-color, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+  }
+
+  button:not(:disabled):active,
+  [role="switch"]:not(:disabled):active,
+  [role="tab"]:not(:disabled):active,
+  .clinical-hover-lift:hover {
+    transform: none !important;
+  }
+
+  .clinical-drawer-panel,
+  .clinical-modal-panel,
+  .clinical-stagger > * {
+    animation-name: nidaanFadeOnly;
+    animation-duration: 150ms;
+    animation-delay: 0ms !important;
+    animation-timing-function: ease;
   }
 }
 
@@ -111,131 +1011,12 @@ input[type="range"].clinical-slider::-moz-range-thumb {
     display: none !important;
   }
   body {
-    background: #FFFFFF !important;
+    background: #ffffff !important;
+    color: #0f2933 !important;
   }
   .clinical-card {
     box-shadow: none !important;
-    border: 1px solid #CBD5E1 !important;
+    border: 1px solid #cbd5e1 !important;
     break-inside: avoid;
   }
-}
-
-
-/* Dark Theme Support */
-html.dark {
-  color-scheme: dark;
-  --color-background: #0B1220;
-  --color-canvas: #0B1220;
-  --color-foreground: #E2F1F8;
-  --color-card: #111C2D;
-  --color-muted: #1B2940;
-  --color-muted-foreground: #94A3B8;
-  --color-border: #23354F;
-}
-
-html.dark .clinical-card {
-  background: var(--color-card);
-  border-color: rgba(56, 189, 248, 0.16);
-  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.55);
-}
-
-html.dark .bg-white { background-color: #162338 !important; }
-html.dark .bg-\[\#F3FAFC\],
-html.dark .bg-\[\#F3FAFC\]\/85 { background-color: #0E1726 !important; }
-html.dark .bg-\[\#E8F1F6\] { background-color: #1B2940 !important; }
-html.dark .bg-\[\#ECFEFF\] { background-color: #0F2938 !important; }
-html.dark .text-\[\#164E63\] { color: #E2F1F8 !important; }
-html.dark .text-\[\#475569\],
-html.dark .text-\[\#334155\],
-html.dark .text-\[\#64748B\] { color: #94A3B8 !important; }
-html.dark .text-\[\#0E7490\] { color: #38BDF8 !important; }
-html.dark .ring-\[\#CBEBF2\],
-html.dark .ring-\[\#DCECF1\],
-html.dark .ring-\[\#A5F3FC\] { --tw-ring-color: #23354F !important; }
-html.dark .border-\[\#CBEBF2\]\/80,
-html.dark .border-\[\#E8F1F6\] { border-color: #23354F !important; }
-html.dark input,
-html.dark select,
-html.dark textarea {
-  color: #E2F1F8 !important;
-}
-html.dark input[type="range"].clinical-slider {
-  background: #23354F;
-}
-
-
-/* Dark Mode Hover, Focus & Upload Polish */
-html.dark .bg-\[\#F8FAFC\],
-html.dark .bg-\[\#F1F5F9\],
-html.dark .bg-\[\#F0F9FF\],
-html.dark .bg-\[\#ECFDF5\],
-html.dark .bg-\[\#FFFBEB\],
-html.dark .bg-\[\#FEF2F2\] {
-  background-color: #132033 !important;
-}
-
-html.dark .bg-\[\#ECFEFF\]\/60,
-html.dark .bg-\[\#ECFEFF\]\/50,
-html.dark .bg-\[\#F3FAFC\]\/70,
-html.dark .bg-white\/80,
-html.dark .bg-white\/90 {
-  background-color: #132033 !important;
-}
-
-html.dark .hover\:bg-white:hover,
-html.dark .hover\:bg-\[\#E5E5EA\]:hover,
-html.dark .hover\:bg-\[\#D7E7F0\]:hover,
-html.dark .hover\:bg-\[\#D8E7F0\]:hover,
-html.dark .hover\:bg-\[\#D5E7F0\]:hover,
-html.dark .hover\:bg-\[\#E8F1F6\]:hover,
-html.dark .hover\:bg-\[\#F3FAFC\]:hover,
-html.dark .hover\:bg-\[\#ECFEFF\]:hover,
-html.dark .hover\:bg-\[\#FEF2F2\]:hover {
-  background-color: #1E324D !important;
-}
-
-html.dark .focus\:bg-white:focus {
-  background-color: #162338 !important;
-}
-
-html.dark .border-dashed {
-  border-color: #2B4263 !important;
-}
-
-html.dark .hover\:border-\[\#0891B2\]:hover {
-  border-color: #38BDF8 !important;
-}
-
-/* Smooth Toggle & Button Micro-Animations */
-button,
-[role="switch"],
-[role="tab"] {
-  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
-  transition-duration: 180ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-button:not(:disabled):active,
-[role="switch"]:not(:disabled):active {
-  transform: scale(0.97);
-}
-
-
-/* Theme-Aware Upload Dropzones */
-.upload-slot {
-  background-color: #F3FAFC !important;
-  border-color: #CBEBF2 !important;
-  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
-}
-.upload-slot:hover {
-  background-color: #E8F1F6 !important;
-  border-color: #0891B2 !important;
-}
-html.dark .upload-slot {
-  background-color: #0E1828 !important;
-  border-color: #23354F !important;
-}
-html.dark .upload-slot:hover {
-  background-color: #16263D !important;
-  border-color: #38BDF8 !important;
 }

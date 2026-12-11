@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import {
   AlertOctagon,
   AlertTriangle,
   BadgeCheck,
   ChevronDown,
-  ChevronUp,
   FileText,
   IndianRupee,
   Loader2,
@@ -44,12 +43,23 @@ export function RxScannerView() {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [convertingPreview, setConvertingPreview] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [queryText, setQueryText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<RxScanResponse | null>(null);
   const [ocrOpen, setOcrOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const photoTabRef = useRef<HTMLButtonElement | null>(null);
+  const searchTabRef = useRef<HTMLButtonElement | null>(null);
+
+  const fileInputId = useId();
+  const textareaId = useId();
+  const ocrPanelId = useId();
+  const photoTabId = useId();
+  const searchTabId = useId();
+  const photoPanelId = useId();
+  const searchPanelId = useId();
 
   useEffect(() => {
     if (!file) {
@@ -120,56 +130,97 @@ export function RxScannerView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#164E63]">
+        <h1 className="text-[28px] sm:text-[32px] font-bold leading-[1.2] tracking-[-0.025em] text-ink">
           Prescription Scanner & Jan Aushadhi Lookup
         </h1>
-        <p className="mt-1 text-sm text-[#475569]">
+        <p className="mt-1.5 max-w-[72ch] text-sm leading-relaxed text-ink-secondary">
           PaddleOCR + exact-salt PMBJP matching (Gates 1–3) + automated Allergy, Pregnancy & DDI screening against your saved profile.
         </p>
       </div>
 
-      {/* Mode Switcher */}
-      <div className="clinical-card p-6 sm:p-7 space-y-5">
-        <div className="grid grid-cols-2 gap-1 rounded-full bg-[#E8F1F6] p-1 text-xs font-semibold">
+      {/* Mode Switcher & Input Card */}
+      <div className="clinical-card p-5 sm:p-7 space-y-5">
+        <div
+          role="tablist"
+          aria-label="Prescription lookup mode"
+          className="clinical-nav-rail grid grid-cols-2 gap-1"
+        >
           <button
+            ref={photoTabRef}
+            id={photoTabId}
+            role="tab"
             type="button"
+            aria-selected={mode === "photo"}
+            aria-controls={photoPanelId}
             onClick={() => {
               setMode("photo");
               setError(null);
             }}
-            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full py-2.5 transition ${
-              mode === "photo"
-                ? "bg-white text-[#0891B2] shadow-xs"
-                : "text-[#475569] hover:text-[#164E63]"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                setMode("search");
+                setError(null);
+                searchTabRef.current?.focus();
+              }
+            }}
+            className={`clinical-nav-pill w-full gap-1.5 text-xs ${
+              mode === "photo" ? "is-active" : ""
             }`}
           >
-            <ScanLine className="h-4 w-4" /> Scan Prescription Photo
+            <ScanLine className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Scan Prescription Photo</span>
           </button>
           <button
+            ref={searchTabRef}
+            id={searchTabId}
+            role="tab"
             type="button"
+            aria-selected={mode === "search"}
+            aria-controls={searchPanelId}
             onClick={() => {
               setMode("search");
               setError(null);
             }}
-            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full py-2.5 transition ${
-              mode === "search"
-                ? "bg-white text-[#0891B2] shadow-xs"
-                : "text-[#475569] hover:text-[#164E63]"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                setMode("photo");
+                setError(null);
+                photoTabRef.current?.focus();
+              }
+            }}
+            className={`clinical-nav-pill w-full gap-1.5 text-xs ${
+              mode === "search" ? "is-active" : ""
             }`}
           >
-            <Search className="h-4 w-4" /> Search Brand / Salt
+            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Search Brand / Salt</span>
           </button>
         </div>
 
         {error && (
-          <div className="rounded-xl bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#DC2626] ring-1 ring-[#FECACA]">
-            {error}
+          <div
+            role="alert"
+            className="clinical-alert clinical-alert-danger flex items-start gap-2.5"
+          >
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
           </div>
         )}
 
         {mode === "photo" ? (
-          <div className="space-y-4">
+          <div
+            id={photoPanelId}
+            role="tabpanel"
+            aria-labelledby={photoTabId}
+            className="space-y-4"
+          >
+            <label htmlFor={fileInputId} className="sr-only">
+              Upload prescription photo
+            </label>
             <input
+              id={fileInputId}
               ref={fileInputRef}
               type="file"
               accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp"
@@ -180,50 +231,63 @@ export function RxScannerView() {
                 setError(null);
                 e.target.value = "";
               }}
-              className="hidden"
+              className="sr-only"
             />
 
             {!file ? (
-              <div
-                onDragOver={(e) => e.preventDefault()}
+              <button
+                type="button"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
                 onDrop={(e) => {
                   e.preventDefault();
+                  setIsDragging(false);
                   const dropped = e.dataTransfer.files?.[0] ?? null;
                   if (dropped) {
                     setFile(dropped);
                     setResult(null);
+                    setError(null);
                   }
                 }}
                 onClick={() => fileInputRef.current?.click()}
-                className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#A5F3FC] bg-[#F3FAFC] px-6 py-12 text-center transition hover:border-[#0891B2] hover:bg-[#ECFEFF]"
+                className={`clinical-dropzone flex w-full cursor-pointer flex-col items-center justify-center px-6 py-10 sm:py-12 text-center ${
+                  isDragging ? "is-dragover" : ""
+                }`}
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#0891B2] shadow-xs ring-1 ring-[#CBEBF2]">
-                  <Upload className="h-6 w-6" />
+                <div className="upload-slot flex h-12 w-12 items-center justify-center rounded-well">
+                  <Upload className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <p className="mt-3 text-sm font-bold text-[#164E63]">
+                <span className="mt-3 text-sm font-bold text-ink">
                   Drop a prescription photo or click to browse
-                </p>
-                <p className="mt-1 text-xs text-[#475569]">
+                </span>
+                <span className="mt-1 text-xs text-ink-secondary">
                   Supports printed & smartphone prescriptions (JPG, PNG, WebP, HEIC).
-                </p>
-              </div>
+                </span>
+              </button>
             ) : (
-              <div className="overflow-hidden rounded-2xl bg-[#F3FAFC] ring-1 ring-[#CBEBF2]">
-                <div className="relative max-h-[360px] overflow-hidden bg-[#0F172A]/5">
+              <div className="clinical-well overflow-hidden">
+                <div className="relative flex min-h-[180px] max-h-[360px] items-center justify-center overflow-hidden bg-surface-muted p-3">
                   {convertingPreview ? (
-                    <div className="flex h-52 items-center justify-center text-xs text-[#475569]">
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0891B2]" />
-                      Preparing preview...
+                    <div className="flex h-48 items-center justify-center text-xs text-ink-secondary">
+                      <Loader2
+                        className="mr-2 h-4 w-4 animate-spin text-primary-text"
+                        aria-hidden="true"
+                      />
+                      <span>Preparing preview...</span>
                     </div>
                   ) : previewUrl ? (
                     <img
                       src={previewUrl}
-                      alt="Uploaded prescription"
-                      className="mx-auto max-h-[340px] object-contain"
+                      alt="Uploaded prescription preview"
+                      className="mx-auto max-h-[336px] rounded-input object-contain"
                     />
                   ) : (
-                    <div className="flex h-40 items-center justify-center text-xs text-[#475569]">
-                      <FileText className="mr-2 h-4 w-4" /> {file.name}
+                    <div className="flex h-40 items-center justify-center text-xs text-ink-secondary">
+                      <FileText className="mr-2 h-4 w-4" aria-hidden="true" />
+                      <span>{file.name}</span>
                     </div>
                   )}
                   <button
@@ -233,27 +297,31 @@ export function RxScannerView() {
                       setResult(null);
                     }}
                     aria-label="Remove prescription image"
-                    className="absolute right-3 top-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm hover:bg-[#DC2626]"
+                    className="clinical-icon-btn absolute right-3 top-3 shadow-[var(--shadow-xs)] hover:border-danger hover:text-danger-text"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#CBEBF2] bg-white px-4 py-3">
-                  <span className="truncate text-xs font-medium text-[#475569]">{file.name}</span>
+                <div className="flex flex-col gap-3 border-t border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="truncate text-xs font-medium text-ink-secondary">
+                    {file.name}
+                  </span>
                   <button
                     type="button"
                     disabled={loading}
                     onClick={handleScanPhoto}
-                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#059669] px-5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#047857] disabled:opacity-60"
+                    className="clinical-btn clinical-btn-cta w-full sm:w-auto shrink-0"
                   >
                     {loading ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" /> Running PaddleOCR...
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Running PaddleOCR...</span>
                       </>
                     ) : (
                       <>
-                        <ScanLine className="h-4 w-4" /> Extract & Match Generics
+                        <ScanLine className="h-4 w-4" aria-hidden="true" />
+                        <span>Extract & Match Generics</span>
                       </>
                     )}
                   </button>
@@ -262,22 +330,28 @@ export function RxScannerView() {
             )}
           </div>
         ) : (
-          <div className="space-y-4">
+          <div
+            id={searchPanelId}
+            role="tabpanel"
+            aria-labelledby={searchTabId}
+            className="space-y-4"
+          >
             <div>
-              <label className="block text-xs font-semibold text-[#164E63]">
+              <label htmlFor={textareaId} className="block text-xs font-semibold text-ink">
                 Enter branded medicines or salts (one per line)
               </label>
               <textarea
+                id={textareaId}
                 rows={3}
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
                 placeholder={"e.g.\nCandid Cream 1%\nItraconazole 100mg Capsule\nKetoconazole 2% Shampoo"}
-                className="mt-1.5 w-full rounded-xl bg-[#F3FAFC] p-3.5 text-sm text-[#164E63] ring-1 ring-[#CBEBF2] placeholder:text-[#64748B] focus:bg-white focus:ring-2 focus:ring-[#0891B2] focus:outline-none"
+                className="clinical-input mt-1.5 min-h-[96px] leading-relaxed"
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap gap-2">
                 {SAMPLE_QUERIES.map((sq, i) => (
                   <button
                     key={i}
@@ -286,7 +360,7 @@ export function RxScannerView() {
                       setQueryText(sq);
                       handleSearchText(sq);
                     }}
-                    className="cursor-pointer rounded-full bg-[#E8F1F6] px-3 py-1 text-[11px] font-medium text-[#164E63] transition hover:bg-[#D5E7F0]"
+                    className="clinical-chip text-xs"
                   >
                     Try: {sq.split("\n")[0]}
                   </button>
@@ -296,10 +370,14 @@ export function RxScannerView() {
                 type="button"
                 disabled={loading}
                 onClick={() => handleSearchText()}
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#059669] px-5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#047857] disabled:opacity-60"
+                className="clinical-btn clinical-btn-cta w-full sm:w-auto shrink-0"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                {loading ? "Matching..." : "Find Jan Aushadhi Equivalents"}
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Search className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{loading ? "Matching..." : "Find Jan Aushadhi Equivalents"}</span>
               </button>
             </div>
           </div>
@@ -312,40 +390,51 @@ export function RxScannerView() {
           {/* Summary KPI Strip */}
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="clinical-card p-5">
-              <p className="text-xs font-semibold text-[#475569]">Medicines Resolved</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-[#164E63] tabular-nums">
-                {result.summary.detected_medicines}
-                <span className="ml-1.5 text-xs font-normal text-[#475569]">
+              <p className="text-xs font-semibold text-ink-secondary">Medicines Resolved</p>
+              <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 font-mono text-2xl font-bold text-ink tabular-nums">
+                <span>{result.summary.detected_medicines}</span>
+                <span className="font-sans text-xs font-medium text-ink-secondary">
                   ({result.summary.pmbjp_matched_medicines} PMBJP matched)
                 </span>
               </p>
             </div>
 
-            <div className="clinical-card bg-[#ECFDF5] p-5 ring-1 ring-[#A7F3D0]">
-              <p className="text-xs font-semibold text-[#047857]">Estimated Jan Aushadhi Savings</p>
-              <p className="mt-1 flex items-baseline gap-2 font-mono text-2xl font-bold text-[#059669] tabular-nums">
+            <div className="clinical-card border-success-soft-border bg-success-soft p-5">
+              <p className="text-xs font-semibold text-success-soft-fg">
+                Estimated Jan Aushadhi Savings
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-baseline gap-2 font-mono text-2xl font-bold text-success-text tabular-nums">
                 {result.summary.total_savings_inr != null ? (
                   <>
                     <span>₹{result.summary.total_savings_inr.toFixed(0)}</span>
-                    <span className="rounded-full bg-[#059669] px-2 py-0.5 text-xs font-semibold text-white">
+                    <span className="clinical-badge clinical-badge-solid-success font-sans text-xs tabular-nums">
                       {Math.round(result.summary.total_savings_pct ?? 0)}% off
                     </span>
                   </>
                 ) : (
-                  <span className="text-base text-[#475569]">—</span>
+                  <span className="text-base text-ink-secondary">—</span>
                 )}
-              </p>
+              </div>
             </div>
 
             <div className="clinical-card p-5">
-              <p className="text-xs font-semibold text-[#475569]">Patient Safety Flags</p>
-              <p
-                className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
-                  result.summary.safety_alert_count > 0 ? "text-[#DC2626]" : "text-[#059669]"
-                }`}
-              >
-                {result.summary.safety_alert_count}
-                <span className="ml-1.5 text-xs font-normal text-[#475569]">
+              <p className="text-xs font-semibold text-ink-secondary">Patient Safety Flags</p>
+              <p className="mt-1.5 flex flex-wrap items-baseline gap-2 font-mono text-2xl font-bold tabular-nums">
+                <span
+                  className={`inline-flex items-center gap-1.5 ${
+                    result.summary.safety_alert_count > 0
+                      ? "text-danger-text"
+                      : "text-success-text"
+                  }`}
+                >
+                  {result.summary.safety_alert_count > 0 ? (
+                    <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  )}
+                  {result.summary.safety_alert_count}
+                </span>
+                <span className="text-xs font-normal text-ink-muted">
                   · {result.latency_ms.toFixed(0)} ms
                 </span>
               </p>
@@ -354,15 +443,17 @@ export function RxScannerView() {
 
           {/* Cross-Prescription DDI Banner */}
           {result.cross_rx_ddi_alerts.length > 0 && (
-            <div className="rounded-[22px] bg-[#FEF2F2] p-5 ring-2 ring-[#DC2626]">
-              <div className="flex items-start gap-3">
-                <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]" />
-                <div className="space-y-1.5">
-                  <h3 className="text-sm font-bold text-[#991B1B]">
+            <div role="alert" className="clinical-alert-hardstop">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-well bg-danger text-danger-fg">
+                  <AlertOctagon className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <h2 className="text-[15px] font-bold text-danger-soft-fg">
                     Cross-Prescription Drug Interaction Detected (Gate 11)
-                  </h3>
+                  </h2>
                   {result.cross_rx_ddi_alerts.map((al, i) => (
-                    <p key={i} className="text-xs text-[#7F1D1D]">
+                    <p key={i} className="text-[13px] leading-relaxed text-danger-soft-fg">
                       {al.message}
                     </p>
                   ))}
@@ -374,11 +465,14 @@ export function RxScannerView() {
           {/* Hard-Negative / Empty State */}
           {!result.is_prescription && (
             <div className="clinical-card p-8 text-center">
-              <ShieldCheck className="mx-auto h-8 w-8 text-[#0891B2]" />
-              <p className="mt-2.5 text-base font-bold text-[#164E63]">
+              <ShieldCheck
+                className="mx-auto h-8 w-8 text-primary-text"
+                aria-hidden="true"
+              />
+              <h2 className="mt-2.5 text-base font-bold text-ink">
                 No Prescription Medicines Detected
-              </p>
-              <p className="mt-1 text-xs text-[#475569]">
+              </h2>
+              <p className="mx-auto mt-1 max-w-[54ch] text-xs leading-relaxed text-ink-secondary">
                 Hard-negative guard prevented hallucinated drug matches. Try a sharper, well-lit photo or use the Search Brand / Salt tab.
               </p>
             </div>
@@ -386,23 +480,34 @@ export function RxScannerView() {
 
           {/* Extracted Drug Cards */}
           {result.items.map((item, idx) => (
-            <section key={`${item.matched_name}-${idx}`} className="clinical-card p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#ECFEFF] text-[#0891B2] ring-1 ring-[#A5F3FC]">
-                    <Pill className="h-5 w-5" />
+            <section
+              key={`${item.matched_name}-${idx}`}
+              className="clinical-card p-5 sm:p-6 space-y-4"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-well border border-primary-soft-border bg-primary-soft text-primary-text">
+                    <Pill className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-bold text-[#164E63]">{item.matched_name}</h3>
-                    <p className="mt-0.5 text-xs text-[#475569]">
-                      Detected: <span className="font-mono text-[#164E63]">{item.ocr_line}</span> ·{" "}
-                      {item.vehicle} · Match {(item.match_confidence * 100).toFixed(0)}%
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold text-ink break-words">
+                      {item.matched_name}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-ink-secondary">
+                      Detected:{" "}
+                      <span className="font-mono text-ink break-all">{item.ocr_line}</span>
+                      {" · "}
+                      {item.vehicle}
+                      {" · "}
+                      <span className="tabular-nums">
+                        Match {(item.match_confidence * 100).toFixed(0)}%
+                      </span>
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {item.salts.map((s, i) => (
                         <span
                           key={i}
-                          className="rounded-full bg-[#E8F1F6] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#164E63]"
+                          className="clinical-badge clinical-badge-neutral capitalize"
                         >
                           {s.salt} {s.strength !== "N/A" ? `(${s.strength})` : ""}
                         </span>
@@ -412,9 +517,9 @@ export function RxScannerView() {
                 </div>
 
                 {item.commercial_price_inr != null && (
-                  <div className="text-right">
-                    <p className="text-[11px] text-[#475569]">Commercial Avg</p>
-                    <p className="font-mono text-sm font-bold text-[#475569] tabular-nums">
+                  <div className="flex items-center justify-between border-t border-line pt-2.5 sm:block sm:shrink-0 sm:border-0 sm:pt-0 sm:text-right">
+                    <p className="text-xs font-medium text-ink-secondary">Commercial Avg</p>
+                    <p className="font-mono text-sm font-bold text-ink tabular-nums">
                       ₹{item.commercial_price_inr.toFixed(0)}
                     </p>
                   </div>
@@ -427,16 +532,23 @@ export function RxScannerView() {
                   {item.safety_alerts.map((al, i) => (
                     <div
                       key={i}
-                      className={`flex items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium ${
+                      role="alert"
+                      className={`clinical-alert flex items-start gap-2.5 font-medium ${
                         al.severity === "BLOCK"
-                          ? "bg-[#FEF2F2] text-[#991B1B] ring-1 ring-[#FECACA]"
-                          : "bg-[#FFFBEB] text-[#92400E] ring-1 ring-[#FDE68A]"
+                          ? "clinical-alert-danger"
+                          : "clinical-alert-warning"
                       }`}
                     >
                       {al.severity === "BLOCK" ? (
-                        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                        <ShieldAlert
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
+                        <AlertTriangle
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
                       )}
                       <span>
                         <strong className="font-bold">[{al.gate_id}] </strong>
@@ -449,34 +561,45 @@ export function RxScannerView() {
 
               {/* PMBJP Equivalents */}
               {item.pmbjp_matches.length > 0 ? (
-                <div className="rounded-2xl bg-[#ECFDF5] p-4 ring-1 ring-[#A7F3D0]">
-                  <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#047857]">
-                    <BadgeCheck className="h-4 w-4" />
-                    Verified Jan Aushadhi (PMBJP) Equivalents
+                <div className="rounded-well border border-success-soft-border bg-success-soft p-4">
+                  <div className="mb-3 flex items-center gap-1.5 text-xs font-bold text-success-soft-fg">
+                    <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Verified Jan Aushadhi (PMBJP) equivalents</span>
                   </div>
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     {item.pmbjp_matches.map((m, mi) => (
-                      <div key={mi} className="rounded-xl bg-white p-3.5 ring-1 ring-[#A7F3D0]">
+                      <div
+                        key={mi}
+                        className="rounded-input border border-success-soft-border bg-surface p-3.5"
+                      >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="text-xs font-bold text-[#164E63]">{m.product_name}</span>
+                          <span className="min-w-0 text-[13px] font-bold text-ink break-words">
+                            {m.product_name}
+                          </span>
                           {m.mrp_inr != null && (
-                            <span className="inline-flex shrink-0 items-center font-mono text-sm font-bold text-[#059669] tabular-nums">
-                              <IndianRupee className="h-3.5 w-3.5" />
+                            <span className="inline-flex shrink-0 items-center font-mono text-sm font-bold text-success-text tabular-nums">
+                              <IndianRupee className="h-3.5 w-3.5" aria-hidden="true" />
                               {m.mrp_inr.toFixed(0)}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-[11px] text-[#047857]">{m.equivalence_status}</p>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[#475569]">
-                          {m.generic_code && <span className="font-mono">#{m.generic_code}</span>}
+                        <p className="mt-1 text-xs font-medium text-success-soft-fg">
+                          {m.equivalence_status}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-ink-secondary">
+                          {m.generic_code && (
+                            <span className="font-mono text-[11px] text-ink-muted">
+                              #{m.generic_code}
+                            </span>
+                          )}
                           <span>{m.vehicle}</span>
                           {m.commercial_ref_inr != null && (
-                            <span className="line-through text-[#64748B]">
+                            <span className="font-mono text-ink-muted line-through tabular-nums">
                               ₹{m.commercial_ref_inr.toFixed(0)}
                             </span>
                           )}
                           {m.savings_pct != null && m.savings_pct > 0 && (
-                            <span className="rounded-full bg-[#059669] px-2 py-0.5 text-[10px] font-semibold text-white">
+                            <span className="clinical-badge clinical-badge-solid-success text-[11px] tabular-nums">
                               Save {Math.round(m.savings_pct)}%
                             </span>
                           )}
@@ -486,7 +609,7 @@ export function RxScannerView() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl bg-[#F3FAFC] px-4 py-3 text-xs text-[#475569] ring-1 ring-[#DCECF1]">
+                <div className="clinical-well px-4 py-3 text-xs text-ink-secondary">
                   No exact-salt Jan Aushadhi (PMBJP) generic SKU matched Gates 1–3 for this formulation.
                 </div>
               )}
@@ -498,18 +621,28 @@ export function RxScannerView() {
             <section className="clinical-card overflow-hidden">
               <button
                 type="button"
+                aria-expanded={ocrOpen}
+                aria-controls={ocrPanelId}
                 onClick={() => setOcrOpen(!ocrOpen)}
-                className="flex w-full cursor-pointer items-center justify-between px-6 py-4 text-left text-xs font-bold text-[#164E63] hover:bg-[#F3FAFC]"
+                className="flex min-h-12 w-full cursor-pointer items-center justify-between px-5 py-3.5 sm:px-6 text-left text-xs font-bold text-ink transition-[background-color] duration-[160ms] ease-[var(--ease-out)] hover:bg-surface-subtle"
               >
                 <span>Raw OCR Lines ({result.raw_ocr_lines.length})</span>
-                {ocrOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-4 w-4 shrink-0 text-ink-muted transition-transform duration-[220ms] ease-[var(--ease-out)] ${
+                    ocrOpen ? "rotate-180" : ""
+                  }`}
+                />
               </button>
               {ocrOpen && (
-                <div className="divide-y divide-[#E8F1F6] border-t border-[#E8F1F6] px-6 py-2 font-mono text-[11px] text-[#475569]">
+                <div
+                  id={ocrPanelId}
+                  className="divide-y divide-line border-t border-line px-5 sm:px-6 py-2 font-mono text-xs text-ink-secondary"
+                >
                   {result.raw_ocr_lines.map((ln, i) => (
-                    <div key={i} className="flex items-center justify-between gap-3 py-1.5">
-                      <span>{ln.text}</span>
-                      <span className="shrink-0 text-[#0891B2]">
+                    <div key={i} className="flex items-center justify-between gap-3 py-2">
+                      <span className="min-w-0 break-words">{ln.text}</span>
+                      <span className="shrink-0 font-semibold text-primary-text tabular-nums">
                         {(ln.confidence * 100).toFixed(0)}%
                       </span>
                     </div>

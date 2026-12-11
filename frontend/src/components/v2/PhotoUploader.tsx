@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import {
   AlertTriangle,
   Camera,
@@ -33,6 +33,13 @@ function needsServerPreview(file: File): boolean {
   return false;
 }
 
+function extractQualityCues(report: QualityReport | undefined): string[] {
+  if (!report) return [];
+  const raw = report.retake_cues ?? report.issues;
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => String(item).trim()).filter(Boolean);
+}
+
 export function PhotoUploader({
   slots,
   onChange,
@@ -41,11 +48,13 @@ export function PhotoUploader({
   qualityReports,
   attentionWeights,
 }: PhotoUploaderProps) {
+  const headingId = useId();
   const [previews, setPreviews] = useState<Array<string | null>>([null, null, null]);
   const [converting, setConverting] = useState<Array<boolean>>([false, false, false]);
   const [previewErr, setPreviewErr] = useState<Array<string | null>>([null, null, null]);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const inputsRef = useRef<Array<HTMLInputElement | null>>([null, null, null]);
+  const fallbackUrlsRef = useRef<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +65,6 @@ export function PhotoUploader({
       const nextConv = [false, false, false];
       const nextErr: Array<string | null> = [null, null, null];
 
-      // First pass: instant URLs for native formats, mark server-converted ones as loading
       slots.forEach((f, idx) => {
         if (!f) return;
         if (needsServerPreview(f)) {
@@ -72,7 +80,6 @@ export function PhotoUploader({
       setConverting([...nextConv]);
       setPreviewErr([...nextErr]);
 
-      // Second pass: convert HEIC/HEIF/TIFF/etc. via backend Pillow+heif endpoint
       await Promise.all(
         slots.map(async (f, idx) => {
           if (!f || !needsServerPreview(f)) return;
@@ -114,10 +121,11 @@ export function PhotoUploader({
     return () => {
       cancelled = true;
       createdUrls.forEach((u) => URL.revokeObjectURL(u));
+      fallbackUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+      fallbackUrlsRef.current = [];
     };
   }, [slots]);
 
-  // If browser still fails to decode an image tag, automatically convert via server
   const handleImgDecodeError = async (idx: number) => {
     const f = slots[idx];
     if (!f || converting[idx]) return;
@@ -128,6 +136,7 @@ export function PhotoUploader({
     });
     try {
       const converted = await fetchImagePreviewUrl(f);
+      fallbackUrlsRef.current.push(converted);
       setPreviews((prev) => {
         const copy = [...prev];
         copy[idx] = converted;
@@ -185,43 +194,55 @@ export function PhotoUploader({
 
   const filledCount = slots.filter(Boolean).length;
 
+  const qualityIssueCues = Array.from(
+    new Set(
+      (qualityReports ?? [])
+        .filter((r) => r.passed === false)
+        .flatMap((r) => extractQualityCues(r))
+    )
+  );
+  const hasQualityWarnings = Boolean(qualityReports?.some((r) => r.passed === false));
+
   return (
-    <section className="clinical-card p-6 sm:p-7">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <section aria-labelledby={headingId} className="clinical-card p-5 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-3.5">
         <div className="flex items-start gap-3.5">
-          <div className="upload-slot flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#ECFEFF] text-[#0891B2] ring-1 ring-[#A5F3FC]">
-            <Camera className="h-5 w-5" />
+          <div className="upload-slot flex h-10 w-10 shrink-0 items-center justify-center rounded-well">
+            <Camera className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-[17px] font-semibold tracking-[-0.015em] text-[#164E63]">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id={headingId} className="text-[17px] font-bold tracking-tight text-ink">
                 Lesion Photographs
               </h2>
-              <span className="rounded-full bg-[#E8F1F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569] tabular-nums">
+              <span className="clinical-badge clinical-badge-neutral tabular-nums">
                 {filledCount} of 3
               </span>
             </div>
-            <p className="mt-0.5 text-[13px] leading-relaxed text-[#475569]">
-              Upload 1–3 tight close-ups in daylight. Supports JPG, PNG, WebP, HEIC, and more.
+            <p className="mt-0.5 text-[13px] leading-relaxed text-ink-secondary">
+              Upload 1–3 clear daylight close-ups. Supports JPG, PNG, WebP, and HEIC.
             </p>
           </div>
         </div>
 
         <button
           type="button"
+          role="switch"
+          aria-checked={enforceQualityGate}
           onClick={() => onToggleQualityGate(!enforceQualityGate)}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+          className={`clinical-btn min-h-11 px-3.5 text-xs ${
             enforceQualityGate
-              ? "bg-[#ECFDF5] text-[#047857] ring-1 ring-[#A7F3D0]"
-              : "bg-[#E8F1F6] text-[#475569] ring-1 ring-black/[0.06]"
+              ? "border-success-soft-border bg-success-soft text-success-soft-fg"
+              : "clinical-btn-secondary"
           }`}
         >
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Quality Gate {enforceQualityGate ? "On" : "Off"}
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          Quality Gate: {enforceQualityGate ? "On" : "Off"}
         </button>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Mobile: 2+1 compact layout (~290px total); Desktop: balanced 3-column grid */}
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         {SLOT_META.map((meta, idx) => {
           const file = slots[idx];
           const preview = previews[idx];
@@ -231,6 +252,7 @@ export function PhotoUploader({
           const qReport = apiPos != null ? qualityReports?.[apiPos] : undefined;
           const attn = apiPos != null ? attentionWeights?.[apiPos] : undefined;
           const qPassed = qReport ? qReport.passed !== false : undefined;
+          const isPrimarySlot = idx === 0;
 
           return (
             <div
@@ -245,82 +267,90 @@ export function PhotoUploader({
                 setDragIndex(null);
                 handleMultiPick(idx, e.dataTransfer.files);
               }}
-              className={`group relative overflow-hidden rounded-[18px] transition-all duration-200 ${
-                dragIndex === idx
-                  ? "bg-[#E8F4F2]/70 ring-2 ring-[#0891B2]"
-                  : file
-                  ? "bg-[#F9F9FB] ring-1 ring-black/[0.07]"
-                  : "bg-[#F5F5F7]/80 ring-1 ring-dashed ring-black/[0.14] hover:bg-[#EFEFF4] hover:ring-[#0891B2]/50"
-              }`}
+              className={`clinical-dropzone group relative overflow-hidden ${
+                isPrimarySlot ? "col-span-2 sm:col-span-1" : "col-span-1"
+              } ${dragIndex === idx ? "is-dragover" : file ? "is-filled" : ""}`}
             >
               <input
                 ref={(el) => {
                   inputsRef.current[idx] = el;
                 }}
                 type="file"
+                aria-label={`Upload ${meta.label} photograph`}
                 accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp"
                 multiple={idx === 0 && filledCount === 0}
                 onChange={(e) => {
                   handleMultiPick(idx, e.target.files);
                   e.target.value = "";
                 }}
-                className="hidden"
+                className="sr-only"
               />
 
               {file ? (
                 <div className="flex flex-col">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#1D1D1F]">
+                  <div
+                    className={`relative w-full overflow-hidden bg-surface-muted ${
+                      isPrimarySlot ? "aspect-[16/10] sm:aspect-[4/3]" : "aspect-[4/3]"
+                    }`}
+                  >
                     {isConv ? (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#E8F1F6] text-[#475569]">
-                        <Loader2 className="h-5 w-5 animate-spin text-[#0891B2]" />
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-surface-muted text-ink-secondary">
+                        <Loader2
+                          className="h-5 w-5 animate-spin text-primary-text"
+                          aria-hidden="true"
+                        />
                         <span className="text-[11px] font-medium">Converting preview...</span>
                       </div>
                     ) : preview ? (
                       <img
                         src={preview}
-                        alt={meta.label}
+                        alt={`${meta.label}: ${file.name}`}
                         onError={() => handleImgDecodeError(idx)}
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center bg-[#E8F1F6] text-[#475569]">
-                        <Camera className="h-5 w-5 opacity-60" />
-                        <span className="mt-1.5 text-[11px] font-medium truncate max-w-full">
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-surface-muted p-3 text-center text-ink-secondary">
+                        <Camera className="h-5 w-5 opacity-70" aria-hidden="true" />
+                        <span className="mt-1.5 max-w-full truncate text-[11px] font-medium text-ink">
                           {file.name}
                         </span>
-                        {pErr && <span className="mt-0.5 text-[10px] text-[#C25E24]">{pErr}</span>}
+                        {pErr && (
+                          <span className="mt-0.5 text-[11px] text-warning-text">{pErr}</span>
+                        )}
                       </div>
                     )}
 
-                    <div className="absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/50 to-transparent p-2.5">
-                      <span className="rounded-full bg-black/50 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-md">
+                    <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-1 bg-gradient-to-b from-black/60 via-black/25 to-transparent p-1.5">
+                      <span className="mt-1 ml-1 max-w-[calc(100%-52px)] truncate rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                         {meta.label}
                       </span>
                       <button
                         type="button"
                         onClick={() => setSlotFile(idx, null)}
-                        aria-label={`Remove ${meta.label}`}
-                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition hover:bg-[#FF3B30]"
+                        aria-label={`Remove ${meta.label} photo`}
+                        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-md transition-[background-color,transform] duration-150 hover:bg-danger"
                       >
-                        <X className="h-3.5 w-3.5" />
+                        <X className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 px-3 py-2.5">
-                    <div className="flex items-center justify-between text-[11px]">
+                  <div className="space-y-1.5 px-3 py-1.5">
+                    <div className="flex items-center justify-between gap-2">
                       {qPassed === true && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#157A3E]">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Verified
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-success-text">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          Verified
                         </span>
                       )}
                       {qPassed === false && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#D97706]">
-                          <AlertTriangle className="h-3.5 w-3.5" /> Retake
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-warning-text">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          Retake
                         </span>
                       )}
                       {qPassed === undefined && (
-                        <span className="truncate max-w-[110px] text-[#475569]">
+                        <span className="truncate text-xs text-ink-secondary">
                           {file.name.split(".").pop()?.toUpperCase() || "IMG"} ready
                         </span>
                       )}
@@ -328,23 +358,25 @@ export function PhotoUploader({
                       <button
                         type="button"
                         onClick={() => inputsRef.current[idx]?.click()}
-                        className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[#0891B2] hover:underline"
+                        aria-label={`Replace ${meta.label} photo`}
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-control px-2.5 text-xs font-semibold text-primary-text transition-colors duration-150 hover:bg-surface-hover"
                       >
-                        <RefreshCw className="h-3 w-3" /> Replace
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        Replace
                       </button>
                     </div>
 
                     {attn != null && (
-                      <div className="space-y-1 pt-0.5">
-                        <div className="flex items-center justify-between text-[10px] text-[#475569]">
-                          <span>Attention weight</span>
-                          <span className="font-mono font-semibold text-[#0891B2] tabular-nums">
+                      <div className="space-y-1 pb-1">
+                        <div className="flex items-center justify-between text-[11px] text-ink-secondary">
+                          <span>View weight</span>
+                          <span className="font-mono font-semibold text-primary-text tabular-nums">
                             {(attn * 100).toFixed(1)}%
                           </span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5E5EA]">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
                           <div
-                            className="h-full rounded-full bg-[#0891B2]"
+                            className="h-full rounded-full bg-primary"
                             style={{ width: `${Math.min(100, attn * 100)}%` }}
                           />
                         </div>
@@ -356,13 +388,22 @@ export function PhotoUploader({
                 <button
                   type="button"
                   onClick={() => inputsRef.current[idx]?.click()}
-                  className="flex aspect-[4/3] w-full cursor-pointer flex-col items-center justify-center p-4 text-center"
+                  className={`flex w-full cursor-pointer flex-col items-center justify-center p-3.5 text-center ${
+                    isPrimarySlot ? "min-h-[136px] sm:aspect-[4/3]" : "min-h-[132px] sm:aspect-[4/3]"
+                  }`}
                 >
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#0891B2] shadow-sm ring-1 ring-black/[0.06] transition-transform duration-200 group-hover:scale-105">
-                    <Plus className="h-5 w-5" />
+                  <div className="clinical-hover-lift flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-primary-text shadow-xs transition-transform duration-150">
+                    <Plus className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <p className="mt-3 text-[13px] font-semibold text-[#164E63]">{meta.label}</p>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[#475569]">
+                  <p className="mt-2.5 text-[13px] font-semibold text-ink">
+                    {meta.label}
+                    {isPrimarySlot && (
+                      <span className="ml-1.5 text-[11px] font-medium text-primary-text">
+                        · Required
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink-secondary">
                     {meta.hint}
                   </p>
                 </button>
@@ -371,6 +412,26 @@ export function PhotoUploader({
           );
         })}
       </div>
+
+      {hasQualityWarnings && (
+        <div role="status" className="clinical-alert clinical-alert-warning mt-4 flex items-start gap-2.5">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Photo quality check flagged a view</p>
+            <p className="mt-0.5">
+              {qualityIssueCues.length > 0
+                ? qualityIssueCues.join(" · ")
+                : "Retake in steady daylight with the lesion sharp and centered."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!enforceQualityGate && !hasQualityWarnings && (
+        <p className="mt-3 text-xs text-ink-muted">
+          Quality gate is off — blurry or dimly lit photos will be analyzed as uploaded.
+        </p>
+      )}
     </section>
   );
 }

@@ -5,41 +5,101 @@ import { Moon, Sun } from "lucide-react";
 
 const THEME_KEY = "nidaan_rx_theme";
 
+function applyTheme(dark: boolean) {
+  const root = document.documentElement;
+  root.classList.toggle("dark", dark);
+  root.style.colorScheme = dark ? "dark" : "light";
+}
+
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const [dark, setDark] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(THEME_KEY);
-    const prefersDark =
-      saved === "dark" ||
-      (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.classList.toggle("dark", prefersDark);
-    setDark(prefersDark);
+    const syncFromSystemOrStorage = () => {
+      try {
+        const saved = window.localStorage.getItem(THEME_KEY);
+        const prefersDark =
+          saved === "dark" ||
+          (saved !== "light" &&
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        applyTheme(prefersDark);
+        setDark(prefersDark);
+      } catch {
+        setDark(document.documentElement.classList.contains("dark"));
+      }
+      setMounted(true);
+    };
+
+    syncFromSystemOrStorage();
+
+    const mql = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      try {
+        if (!window.localStorage.getItem(THEME_KEY)) {
+          applyTheme(e.matches);
+          setDark(e.matches);
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+    };
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_KEY && (e.newValue === "dark" || e.newValue === "light")) {
+        const next = e.newValue === "dark";
+        applyTheme(next);
+        setDark(next);
+      }
+    };
+
+    mql?.addEventListener?.("change", onMediaChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      mql?.removeEventListener?.("change", onMediaChange);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   const toggle = () => {
     const next = !dark;
     setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    window.localStorage.setItem(THEME_KEY, next ? "dark" : "light");
+    applyTheme(next);
+    try {
+      window.localStorage.setItem(THEME_KEY, next ? "dark" : "light");
+    } catch {
+      // Ignore storage restrictions
+    }
   };
 
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      title={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className={`relative inline-flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-white text-[#164E63] ring-1 ring-[#CBEBF2] transition-all duration-200 hover:ring-[#0891B2] active:scale-90 ${className}`}
+      aria-pressed={mounted ? dark : undefined}
+      aria-label={mounted && dark ? "Switch to light theme" : "Switch to dark theme"}
+      title={mounted && dark ? "Switch to light mode" : "Switch to dark mode"}
+      className={`clinical-icon-btn relative overflow-hidden ${className}`}
     >
       <Sun
-        className={`absolute h-4 w-4 text-[#F59E0B] transition-all duration-300 ${
-          dark ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-0 opacity-0"
+        aria-hidden="true"
+        className={`absolute h-4 w-4 text-warning-text transition-[transform,opacity] duration-[180ms] ease-[var(--ease-out)] ${
+          mounted
+            ? dark
+              ? "rotate-0 scale-100 opacity-100"
+              : "-rotate-45 scale-[0.88] opacity-0"
+            : "scale-[0.88] opacity-0"
         }`}
       />
       <Moon
-        className={`absolute h-4 w-4 text-[#0891B2] transition-all duration-300 ${
-          dark ? "rotate-90 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100"
+        aria-hidden="true"
+        className={`absolute h-4 w-4 text-primary-text transition-[transform,opacity] duration-[180ms] ease-[var(--ease-out)] ${
+          mounted
+            ? dark
+              ? "rotate-45 scale-[0.88] opacity-0"
+              : "rotate-0 scale-100 opacity-100"
+            : "scale-[0.88] opacity-0"
         }`}
       />
     </button>

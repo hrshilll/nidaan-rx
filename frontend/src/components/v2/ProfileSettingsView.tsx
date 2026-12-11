@@ -1,7 +1,19 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, Loader2, LogOut, Save, ShieldCheck, Sparkles, User } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Activity,
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  LogOut,
+  Save,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  User,
+} from "lucide-react";
 import {
   saveUserProfile,
   type AuthUser,
@@ -40,12 +52,78 @@ interface ProfileDraft {
   current_routine_actives: string[];
 }
 
+type ProfileFieldErrorKey =
+  | "age"
+  | "weight_kg"
+  | "biological_sex"
+  | "sleep_hours"
+  | "sleep_pattern"
+  | "stress_level"
+  | "skin_tone";
+
 const SLEEP_OPTIONS: { value: SleepPattern; label: string }[] = [
   { value: "regular", label: "Regular" },
   { value: "late_sleeper", label: "Late night" },
   { value: "night_shift", label: "Night shift" },
   { value: "irregular", label: "Irregular" },
 ];
+
+function ProfileSwitch({
+  id,
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  const descId = `${id}-desc`;
+  return (
+    <div className="clinical-well flex items-center justify-between gap-4 px-4 py-2.5">
+      <div className="min-w-0">
+        <label
+          htmlFor={id}
+          className="block cursor-pointer text-[13px] font-semibold text-ink"
+        >
+          {label}
+        </label>
+        <p id={descId} className="mt-0.5 text-xs text-ink-muted">
+          {description}
+        </p>
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-describedby={descId}
+        onClick={() => onChange(!checked)}
+        className="inline-flex h-11 w-[56px] shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <span
+          aria-hidden="true"
+          className={`relative inline-flex h-7 w-12 items-center rounded-full border transition-[background-color,border-color] duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
+            checked
+              ? "border-primary bg-primary"
+              : "border-line-control bg-surface-muted"
+          }`}
+        >
+          <span
+            className={`inline-block h-5 w-5 rounded-full border bg-primary-fg shadow-xs transition-transform duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
+              checked
+                ? "translate-x-[23px] border-transparent"
+                : "translate-x-[3px] border-line-control"
+            }`}
+          />
+        </span>
+      </button>
+    </div>
+  );
+}
 
 function makeDraft(profile: PatientProfileInput, blank: boolean): ProfileDraft {
   if (blank) {
@@ -98,15 +176,30 @@ export function ProfileSettingsView({
   const [saving, setSaving] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<ProfileFieldErrorKey, string>>
+  >({});
+
+  const statusRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDraft(makeDraft(profile, isOnboarding));
+    setFieldErrors({});
   }, [profile, isOnboarding]);
 
-  const patch = (p: Partial<ProfileDraft>) => {
+  const patch = (p: Partial<ProfileDraft>, clearKeys?: ProfileFieldErrorKey[]) => {
     setDraft((prev) => ({ ...prev, ...p }));
     setSavedBanner(false);
     setError(null);
+    if (clearKeys?.length) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        for (const k of clearKeys) delete next[k];
+        return next;
+      });
+    } else {
+      setFieldErrors({});
+    }
   };
 
   const toggleClimate = (tag: string) => {
@@ -121,51 +214,75 @@ export function ProfileSettingsView({
   const handleSave = async () => {
     setError(null);
     setSavedBanner(false);
+    setFieldErrors({});
 
     const ageNum = Number(draft.age);
     const weightNum = Number(draft.weight_kg);
     const sleepNum = Number(draft.sleep_hours);
 
+    const nextErrors: Partial<Record<ProfileFieldErrorKey, string>> = {};
+    let firstSummary: string | null = null;
+    let focusElementId: string | null = null;
+
     if (!draft.age.trim() || !Number.isInteger(ageNum) || ageNum < 1 || ageNum > 120) {
-      setError("Please enter a valid whole-number age between 1 and 120 years.");
-      return;
+      nextErrors.age = "Enter a whole number between 1 and 120.";
+      firstSummary ??= "Please enter a valid whole-number age between 1 and 120 years.";
+      focusElementId ??= "profile-age";
     }
     if (!draft.weight_kg.trim() || Number.isNaN(weightNum) || weightNum < 2.5 || weightNum > 300) {
-      setError("Please enter a valid weight between 2.5 and 300 kg.");
-      return;
+      nextErrors.weight_kg = "Enter a weight between 2.5 and 300 kg.";
+      firstSummary ??= "Please enter a valid weight between 2.5 and 300 kg.";
+      focusElementId ??= "profile-weight";
     }
     if (!draft.biological_sex) {
-      setError("Please select your biological sex.");
-      return;
-    }
-    if (!draft.sleep_hours.trim() || Number.isNaN(sleepNum) || sleepNum < 1 || sleepNum > 24) {
-      setError("Please enter average sleep hours between 1 and 24.");
-      return;
-    }
-    if (!draft.sleep_pattern) {
-      setError("Please select your sleep pattern.");
-      return;
-    }
-    if (!draft.stress_level) {
-      setError("Please select your stress level.");
-      return;
+      nextErrors.biological_sex = "Please select your biological sex.";
+      firstSummary ??= "Please select your biological sex.";
     }
     if (draft.monk_skin_tone === null || draft.fitzpatrick_tone === null) {
-      setError("Please select your Monk Skin Tone and sun reaction (Fitzpatrick type).");
+      nextErrors.skin_tone = "Please select your Monk Skin Tone and Fitzpatrick reaction.";
+      firstSummary ??= "Please select your Monk Skin Tone and sun reaction (Fitzpatrick type).";
+    }
+    if (!draft.sleep_hours.trim() || Number.isNaN(sleepNum) || sleepNum < 1 || sleepNum > 24) {
+      nextErrors.sleep_hours = "Enter sleep hours between 1 and 24.";
+      firstSummary ??= "Please enter average sleep hours between 1 and 24.";
+      focusElementId ??= "profile-sleep-hours";
+    }
+    if (!draft.sleep_pattern) {
+      nextErrors.sleep_pattern = "Please select your sleep pattern.";
+      firstSummary ??= "Please select your sleep pattern.";
+    }
+    if (!draft.stress_level) {
+      nextErrors.stress_level = "Please select your stress level.";
+      firstSummary ??= "Please select your stress level.";
+    }
+
+    if (firstSummary) {
+      setFieldErrors(nextErrors);
+      setError(firstSummary);
+      window.requestAnimationFrame(() => {
+        if (focusElementId) {
+          const el = document.getElementById(focusElementId);
+          if (el instanceof HTMLElement) {
+            el.focus();
+            return;
+          }
+        }
+        statusRef.current?.focus();
+      });
       return;
     }
 
     const payload: PatientProfileInput = {
       age: ageNum,
       weight_kg: weightNum,
-      biological_sex: draft.biological_sex,
+      biological_sex: draft.biological_sex!,
       is_pregnant: draft.biological_sex === "female" ? draft.is_pregnant : false,
       is_lactating: draft.biological_sex === "female" ? draft.is_lactating : false,
       sleep_hours: sleepNum,
-      sleep_pattern: draft.sleep_pattern,
-      stress_level: draft.stress_level,
-      monk_skin_tone: draft.monk_skin_tone,
-      fitzpatrick_tone: draft.fitzpatrick_tone,
+      sleep_pattern: draft.sleep_pattern!,
+      stress_level: draft.stress_level!,
+      monk_skin_tone: draft.monk_skin_tone!,
+      fitzpatrick_tone: draft.fitzpatrick_tone!,
       climate_tags: draft.climate_tags,
       drug_allergies: draft.drug_allergies,
       ongoing_oral_meds: draft.ongoing_oral_meds,
@@ -180,6 +297,7 @@ export function ProfileSettingsView({
       setSavedBanner(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save profile.");
+      window.requestAnimationFrame(() => statusRef.current?.focus());
     } finally {
       setSaving(false);
     }
@@ -197,13 +315,16 @@ export function ProfileSettingsView({
   return (
     <div className="space-y-6">
       {isOnboarding && (
-        <div className="flex items-start gap-3 rounded-2xl bg-[#ECFEFF] px-4 py-3.5 text-xs text-[#0E7490] ring-1 ring-[#A5F3FC]">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#0891B2]" />
+        <div className="clinical-alert clinical-alert-info flex items-start gap-3">
+          <Sparkles
+            className="mt-0.5 h-4 w-4 shrink-0 text-primary-text"
+            aria-hidden="true"
+          />
           <div>
-            <p className="font-semibold text-[#164E63]">
+            <p className="text-[13px] font-semibold">
               Step 2 of 2 · Complete your baseline health profile
             </p>
-            <p className="mt-0.5 leading-relaxed text-[#475569]">
+            <p className="mt-0.5 text-xs leading-relaxed">
               Welcome, {user.full_name.split(" ")[0]}! Enter your own age, weight, skin tone, and health details once so Nidaan-Rx can calibrate every skin assessment and 12-gate safety check accurately.
             </p>
           </div>
@@ -212,10 +333,10 @@ export function ProfileSettingsView({
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] sm:text-[32px] font-bold tracking-tight text-[#164E63]">
+          <h1 className="font-heading text-[28px] font-bold leading-[1.2] tracking-[-0.025em] text-ink sm:text-[32px]">
             {isOnboarding ? "Set Up Your Health Profile" : "Health Profile"}
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-1 text-sm text-ink-secondary">
             {isOnboarding
               ? "Required once after sign up — no preset values are filled in."
               : "Saved once and auto-filled into every new skin assessment."}
@@ -225,232 +346,235 @@ export function ProfileSettingsView({
         <button
           type="button"
           onClick={onSignOut}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#DC2626] ring-1 ring-[#FECACA] transition hover:bg-[#FEF2F2]"
+          className="clinical-btn clinical-btn-danger-soft text-xs"
         >
-          <LogOut className="h-3.5 w-3.5" /> Sign Out
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          <span>Sign Out</span>
         </button>
       </div>
 
-      {/* Account Header Card */}
-      <section className="clinical-card flex flex-wrap items-center justify-between gap-4 p-5 sm:px-7">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0891B2] text-base font-bold text-white shadow-xs">
-            {user.full_name.slice(0, 2).toUpperCase()}
+      {/* Section 1: Identity & Vitals */}
+      <section aria-labelledby="profile-identity-heading" className="clinical-card space-y-6 p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div
+              aria-hidden="true"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-well bg-primary text-base font-bold text-primary-fg shadow-xs"
+            >
+              {user.full_name.trim().slice(0, 2).toUpperCase() || "NR"}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-heading text-base font-bold text-ink">
+                {user.full_name}
+              </p>
+              <p className="truncate text-[13px] text-ink-secondary">
+                {user.username ? `@${user.username} · ` : ""}
+                {user.email}
+              </p>
+            </div>
+          </div>
+
+          {formattedWeightDate && (
+            <span className="clinical-badge clinical-badge-info">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Weight verified {formattedWeightDate}</span>
+            </span>
+          )}
+        </div>
+
+        <div className="space-y-5 border-t border-line pt-5">
+          <div className="flex items-center gap-3">
+            <div className="upload-slot flex h-10 w-10 shrink-0 items-center justify-center rounded-well">
+              <User className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2
+                id="profile-identity-heading"
+                className="font-heading text-[17px] font-bold leading-[1.35] tracking-[-0.015em] text-ink"
+              >
+                Identity & Vitals
+              </h2>
+              <p className="text-xs text-ink-secondary">
+                Powers pediatric dosing checks, pregnancy safeguards, and trigger filtering.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-12">
+            <div className="sm:col-span-3">
+              <label
+                htmlFor="profile-age"
+                className="block text-xs font-semibold text-ink-secondary"
+              >
+                Age (1–120 yrs) *
+              </label>
+              <input
+                id="profile-age"
+                type="number"
+                required
+                min={1}
+                max={120}
+                step={1}
+                placeholder="e.g. 24"
+                value={draft.age}
+                onChange={(e) => patch({ age: e.target.value }, ["age"])}
+                aria-invalid={Boolean(fieldErrors.age)}
+                aria-describedby="profile-age-feedback"
+                className={`clinical-input mt-1.5 font-mono font-semibold tabular-nums ${
+                  fieldErrors.age ? "border-danger" : ""
+                }`}
+              />
+              <p
+                id="profile-age-feedback"
+                className={`mt-1.5 min-h-[18px] text-xs ${
+                  fieldErrors.age ? "font-medium text-danger-text" : "text-ink-muted"
+                }`}
+              >
+                {fieldErrors.age ?? "Whole years, 1–120"}
+              </p>
+            </div>
+
+            <div className="sm:col-span-3">
+              <label
+                htmlFor="profile-weight"
+                className="block text-xs font-semibold text-ink-secondary"
+              >
+                Weight (2.5–300 kg) *
+              </label>
+              <input
+                id="profile-weight"
+                type="number"
+                required
+                min={2.5}
+                max={300}
+                step="0.5"
+                placeholder="e.g. 62"
+                value={draft.weight_kg}
+                onChange={(e) => patch({ weight_kg: e.target.value }, ["weight_kg"])}
+                aria-invalid={Boolean(fieldErrors.weight_kg)}
+                aria-describedby="profile-weight-feedback"
+                className={`clinical-input mt-1.5 font-mono font-semibold tabular-nums ${
+                  fieldErrors.weight_kg ? "border-danger" : ""
+                }`}
+              />
+              <p
+                id="profile-weight-feedback"
+                className={`mt-1.5 min-h-[18px] text-xs ${
+                  fieldErrors.weight_kg ? "font-medium text-danger-text" : "text-ink-muted"
+                }`}
+              >
+                {fieldErrors.weight_kg ?? "Used for dosing safety"}
+              </p>
+            </div>
+
+            <fieldset className="min-w-0 sm:col-span-6">
+              <legend className="block text-xs font-semibold text-ink-secondary">
+                Biological Sex *
+              </legend>
+              <div
+                aria-describedby={
+                  fieldErrors.biological_sex ? "profile-sex-error" : undefined
+                }
+                className="clinical-nav-rail mt-1.5 grid grid-cols-3 gap-1"
+              >
+                {(["male", "female", "other"] as const).map((sex) => {
+                  const active = draft.biological_sex === sex;
+                  return (
+                    <button
+                      key={sex}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        patch(
+                          {
+                            biological_sex: sex,
+                            ...(sex !== "female"
+                              ? { is_pregnant: false, is_lactating: false }
+                              : {}),
+                          },
+                          ["biological_sex"]
+                        )
+                      }
+                      className={`clinical-nav-pill w-full capitalize ${
+                        active ? "is-active" : ""
+                      }`}
+                    >
+                      {sex}
+                    </button>
+                  );
+                })}
+              </div>
+              <p
+                id="profile-sex-error"
+                className={`mt-1.5 min-h-[18px] text-xs ${
+                  fieldErrors.biological_sex
+                    ? "font-medium text-danger-text"
+                    : "text-ink-muted"
+                }`}
+              >
+                {fieldErrors.biological_sex ?? "Calibrates hormonal & reproductive gates"}
+              </p>
+            </fieldset>
+          </div>
+
+          {draft.biological_sex === "female" && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ProfileSwitch
+                id="profile-pregnant"
+                label="Currently pregnant"
+                description="Blocks retinoids and teratogenic treatments in safety gates."
+                checked={draft.is_pregnant}
+                onChange={(is_pregnant) => patch({ is_pregnant })}
+              />
+              <ProfileSwitch
+                id="profile-lactating"
+                label="Currently breastfeeding"
+                description="Filters systemic or topical agents unsuitable during lactation."
+                checked={draft.is_lactating}
+                onChange={(is_lactating) => patch({ is_lactating })}
+              />
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Section 2: Skin & Fitzpatrick Baseline */}
+      <div
+        id="profile-skin-baseline"
+        aria-describedby={fieldErrors.skin_tone ? "profile-form-status" : undefined}
+      >
+        <SkinTonePicker
+          monkTone={draft.monk_skin_tone}
+          fitzpatrickTone={draft.fitzpatrick_tone}
+          onChangeMonk={(monk_skin_tone) => patch({ monk_skin_tone }, ["skin_tone"])}
+          onChangeFitzpatrick={(fitzpatrick_tone) =>
+            patch({ fitzpatrick_tone }, ["skin_tone"])
+          }
+        />
+      </div>
+
+      {/* Section 3: Clinical Safety Flags */}
+      <section
+        aria-labelledby="profile-safety-heading"
+        className="clinical-card space-y-5 p-6 sm:p-7"
+      >
+        <div className="flex items-center gap-3">
+          <div className="upload-slot flex h-10 w-10 shrink-0 items-center justify-center rounded-well">
+            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-[16px] font-bold text-[#164E63]">{user.full_name}</p>
-            <p className="text-xs text-[#475569]">
-              {user.username ? `@${user.username} · ` : ""}
-              {user.email}
+            <h2
+              id="profile-safety-heading"
+              className="font-heading text-[17px] font-bold leading-[1.35] tracking-[-0.015em] text-ink"
+            >
+              Clinical Safety Flags
+            </h2>
+            <p className="text-xs text-ink-secondary">
+              Optional — screened across all 12 safety gates for drug allergies, oral interactions, and active stacking.
             </p>
           </div>
         </div>
-        {formattedWeightDate && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFEFF] px-3 py-1 text-xs font-medium text-[#0E7490] ring-1 ring-[#A5F3FC]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Weight verified {formattedWeightDate}
-          </span>
-        )}
-      </section>
 
-      {error && (
-        <div className="rounded-2xl bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#DC2626] ring-1 ring-[#FECACA]">
-          {error}
-        </div>
-      )}
-
-      {savedBanner && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#ECFDF5] px-4 py-3 text-xs font-semibold text-[#047857] ring-1 ring-[#A7F3D0]">
-          <CheckCircle2 className="h-4 w-4" />
-          Profile saved — your next skin assessment is automatically pre-filled.
-        </div>
-      )}
-
-      {/* Baseline Demographics */}
-      <section className="clinical-card p-6 sm:p-7 space-y-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#ECFEFF] text-[#0891B2] ring-1 ring-[#A5F3FC]">
-            <User className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="text-[17px] font-bold text-[#164E63]">Baseline Measurements</h2>
-            <p className="text-xs text-[#475569]">Powers pediatric dosing checks and trigger filtering.</p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-12">
-          <div className="sm:col-span-3">
-            <label className="block text-xs font-semibold text-[#475569]">Age (1–120 yrs) *</label>
-            <input
-              type="number"
-              required
-              min={1}
-              max={120}
-              step={1}
-              placeholder="e.g. 24"
-              value={draft.age}
-              onChange={(e) => patch({ age: e.target.value })}
-              className="mt-1.5 h-11 w-full rounded-xl bg-[#F3FAFC] px-3.5 font-mono text-sm font-semibold text-[#164E63] ring-1 ring-[#CBEBF2] focus:bg-white focus:ring-2 focus:ring-[#0891B2] focus:outline-none"
-            />
-          </div>
-          <div className="sm:col-span-3">
-            <label className="block text-xs font-semibold text-[#475569]">Weight (2.5–300 kg) *</label>
-            <input
-              type="number"
-              required
-              min={2.5}
-              max={300}
-              step="0.5"
-              placeholder="e.g. 62"
-              value={draft.weight_kg}
-              onChange={(e) => patch({ weight_kg: e.target.value })}
-              className="mt-1.5 h-11 w-full rounded-xl bg-[#F3FAFC] px-3.5 font-mono text-sm font-semibold text-[#164E63] ring-1 ring-[#CBEBF2] focus:bg-white focus:ring-2 focus:ring-[#0891B2] focus:outline-none"
-            />
-          </div>
-          <div className="sm:col-span-6">
-            <label className="block text-xs font-semibold text-[#475569]">Biological Sex *</label>
-            <div className="mt-1.5 grid h-11 grid-cols-3 gap-1 rounded-xl bg-[#E8F1F6] p-1">
-              {(["male", "female", "other"] as const).map((sex) => (
-                <button
-                  key={sex}
-                  type="button"
-                  onClick={() =>
-                    patch({
-                      biological_sex: sex,
-                      ...(sex !== "female" ? { is_pregnant: false, is_lactating: false } : {}),
-                    })
-                  }
-                  className={`cursor-pointer rounded-lg text-xs font-semibold capitalize transition ${
-                    draft.biological_sex === sex
-                      ? "bg-white text-[#164E63] shadow-xs"
-                      : "text-[#475569] hover:text-[#164E63]"
-                  }`}
-                >
-                  {sex}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {draft.biological_sex === "female" && (
-          <div className="flex flex-wrap gap-4 rounded-xl bg-[#F3FAFC] px-4 py-3 ring-1 ring-[#CBEBF2]">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#164E63]">
-              <input
-                type="checkbox"
-                checked={draft.is_pregnant}
-                onChange={(e) => patch({ is_pregnant: e.target.checked })}
-                className="h-4 w-4 accent-[#0891B2]"
-              />
-              Currently pregnant
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#164E63]">
-              <input
-                type="checkbox"
-                checked={draft.is_lactating}
-                onChange={(e) => patch({ is_lactating: e.target.checked })}
-                className="h-4 w-4 accent-[#0891B2]"
-              />
-              Currently breastfeeding
-            </label>
-          </div>
-        )}
-
-        <div className="grid gap-4 border-t border-[#E8F1F6] pt-5 sm:grid-cols-12">
-          <div className="sm:col-span-3">
-            <label className="block text-xs font-semibold text-[#475569]">Sleep (1–24 hrs) *</label>
-            <input
-              type="number"
-              required
-              min={1}
-              max={24}
-              step="0.5"
-              placeholder="e.g. 7"
-              value={draft.sleep_hours}
-              onChange={(e) => patch({ sleep_hours: e.target.value })}
-              className="mt-1.5 h-10 w-full rounded-xl bg-[#F3FAFC] px-3.5 font-mono text-sm font-semibold text-[#164E63] ring-1 ring-[#CBEBF2] focus:bg-white focus:ring-2 focus:ring-[#0891B2] focus:outline-none"
-            />
-          </div>
-          <div className="sm:col-span-5">
-            <label className="block text-xs font-semibold text-[#475569]">Sleep Pattern *</label>
-            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-              {SLEEP_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => patch({ sleep_pattern: opt.value })}
-                  className={`cursor-pointer rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
-                    draft.sleep_pattern === opt.value
-                      ? "bg-[#0891B2] text-white"
-                      : "bg-[#E8F1F6] text-[#334155] hover:bg-[#D8E7F0]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="sm:col-span-4">
-            <label className="block text-xs font-semibold text-[#475569]">Stress Level *</label>
-            <div className="mt-1.5 grid h-10 grid-cols-3 gap-1 rounded-xl bg-[#E8F1F6] p-1">
-              {(["low", "moderate", "high"] as StressLevel[]).map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => patch({ stress_level: lvl })}
-                  className={`cursor-pointer rounded-lg text-xs font-semibold capitalize transition ${
-                    draft.stress_level === lvl
-                      ? "bg-white text-[#164E63] shadow-xs"
-                      : "text-[#475569]"
-                  }`}
-                >
-                  {lvl === "moderate" ? "Med" : lvl}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="border-t border-[#E8F1F6] pt-5">
-          <p className="text-xs font-semibold text-[#475569]">Local Climate & Water (optional)</p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            {CLIMATE_TAGS.map((tag) => {
-              const active = draft.climate_tags.includes(tag.value);
-              return (
-                <button
-                  key={tag.value}
-                  type="button"
-                  onClick={() => toggleClimate(tag.value)}
-                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? "bg-[#0891B2] text-white"
-                      : "bg-[#E8F1F6] text-[#334155] hover:bg-[#D7E7F0]"
-                  }`}
-                >
-                  {tag.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <SkinTonePicker
-        monkTone={draft.monk_skin_tone}
-        fitzpatrickTone={draft.fitzpatrick_tone}
-        onChangeMonk={(monk_skin_tone) => patch({ monk_skin_tone })}
-        onChangeFitzpatrick={(fitzpatrick_tone) => patch({ fitzpatrick_tone })}
-      />
-
-      <section className="clinical-card p-6 sm:p-7 space-y-5">
-        <div>
-          <h2 className="text-[17px] font-bold text-[#164E63]">
-            Permanent Safety & Medication Record
-          </h2>
-          <p className="text-xs text-[#475569]">
-            Optional — add any allergies, ongoing oral medicines, long-term conditions, or active skincare ingredients.
-          </p>
-        </div>
         <TagChipField
           label="Drug Allergies"
           hint="Blocks matching salts and cross-reactive drug classes."
@@ -483,27 +607,221 @@ export function ProfileSettingsView({
           placeholder="Type active ingredient & press Enter (leave blank if none)"
           onChange={(current_routine_actives) => patch({ current_routine_actives })}
         />
+      </section>
 
-        <div className="flex justify-end border-t border-[#E8F1F6] pt-4">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleSave}
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#059669] px-6 text-sm font-semibold text-white shadow-xs transition hover:bg-[#047857] disabled:opacity-60"
+      {/* Section 4: Environment & Habits + Save Action */}
+      <section
+        aria-labelledby="profile-habits-heading"
+        className="clinical-card space-y-5 p-6 sm:p-7"
+      >
+        <div className="flex items-center gap-3">
+          <div className="upload-slot flex h-10 w-10 shrink-0 items-center justify-center rounded-well">
+            <Activity className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h2
+              id="profile-habits-heading"
+              className="font-heading text-[17px] font-bold leading-[1.35] tracking-[-0.015em] text-ink"
+            >
+              Environment & Habits
+            </h2>
+            <p className="text-xs text-ink-secondary">
+              Calibrates trigger priors for barrier recovery, sleep schedule, stress, and local water or climate.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-12">
+          <div className="sm:col-span-3">
+            <label
+              htmlFor="profile-sleep-hours"
+              className="block text-xs font-semibold text-ink-secondary"
+            >
+              Sleep (1–24 hrs) *
+            </label>
+            <input
+              id="profile-sleep-hours"
+              type="number"
+              required
+              min={1}
+              max={24}
+              step="0.5"
+              placeholder="e.g. 7"
+              value={draft.sleep_hours}
+              onChange={(e) => patch({ sleep_hours: e.target.value }, ["sleep_hours"])}
+              aria-invalid={Boolean(fieldErrors.sleep_hours)}
+              aria-describedby="profile-sleep-feedback"
+              className={`clinical-input mt-1.5 font-mono font-semibold tabular-nums ${
+                fieldErrors.sleep_hours ? "border-danger" : ""
+              }`}
+            />
+            <p
+              id="profile-sleep-feedback"
+              className={`mt-1.5 min-h-[18px] text-xs ${
+                fieldErrors.sleep_hours ? "font-medium text-danger-text" : "text-ink-muted"
+              }`}
+            >
+              {fieldErrors.sleep_hours ?? "Average hrs per night"}
+            </p>
+          </div>
+
+          <fieldset className="min-w-0 sm:col-span-5">
+            <legend className="block text-xs font-semibold text-ink-secondary">
+              Sleep Pattern *
+            </legend>
+            <div
+              aria-describedby={
+                fieldErrors.sleep_pattern ? "profile-sleep-pattern-error" : undefined
+              }
+              className="mt-1.5 grid grid-cols-2 gap-2"
+            >
+              {SLEEP_OPTIONS.map((opt) => {
+                const active = draft.sleep_pattern === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => patch({ sleep_pattern: opt.value }, ["sleep_pattern"])}
+                    className={`clinical-chip w-full ${active ? "is-active" : ""}`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p
+              id="profile-sleep-pattern-error"
+              className={`mt-1.5 min-h-[18px] text-xs ${
+                fieldErrors.sleep_pattern
+                  ? "font-medium text-danger-text"
+                  : "text-ink-muted"
+              }`}
+            >
+              {fieldErrors.sleep_pattern ?? "Typical bedtime schedule"}
+            </p>
+          </fieldset>
+
+          <fieldset className="min-w-0 sm:col-span-4">
+            <legend className="block text-xs font-semibold text-ink-secondary">
+              Stress Level *
+            </legend>
+            <div
+              aria-describedby={
+                fieldErrors.stress_level ? "profile-stress-error" : undefined
+              }
+              className="clinical-nav-rail mt-1.5 grid grid-cols-3 gap-1"
+            >
+              {(["low", "moderate", "high"] as StressLevel[]).map((lvl) => {
+                const active = draft.stress_level === lvl;
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    aria-label={lvl === "moderate" ? "Moderate stress" : `${lvl} stress`}
+                    aria-pressed={active}
+                    onClick={() => patch({ stress_level: lvl }, ["stress_level"])}
+                    className={`clinical-nav-pill w-full capitalize ${
+                      active ? "is-active" : ""
+                    }`}
+                  >
+                    {lvl === "moderate" ? "Med" : lvl}
+                  </button>
+                );
+              })}
+            </div>
+            <p
+              id="profile-stress-error"
+              className={`mt-1.5 min-h-[18px] text-xs ${
+                fieldErrors.stress_level
+                  ? "font-medium text-danger-text"
+                  : "text-ink-muted"
+              }`}
+            >
+              {fieldErrors.stress_level ?? "Recent 2-week stress"}
+            </p>
+          </fieldset>
+        </div>
+
+        <fieldset className="min-w-0 border-t border-line pt-5">
+          <legend className="text-xs font-semibold text-ink-secondary">
+            Local Climate & Water (optional)
+          </legend>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {CLIMATE_TAGS.map((tag) => {
+              const active = draft.climate_tags.includes(tag.value);
+              return (
+                <button
+                  key={tag.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleClimate(tag.value)}
+                  className={`clinical-chip ${active ? "is-active" : ""}`}
+                >
+                  {tag.label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div className="space-y-3 border-t border-line pt-5">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleSave}
+              className="clinical-btn clinical-btn-cta w-full sm:w-auto sm:px-6"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : isOnboarding ? (
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Save className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>
+                {saving
+                  ? "Saving..."
+                  : isOnboarding
+                  ? "Save & Continue to Assessment"
+                  : "Save Health Profile"}
+              </span>
+            </button>
+          </div>
+
+          <div
+            id="profile-form-status"
+            ref={statusRef}
+            tabIndex={-1}
+            role={error ? "alert" : "status"}
+            aria-live={error ? "assertive" : "polite"}
+            className="min-h-[52px] focus-visible:outline-2 focus-visible:outline-ring"
           >
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : isOnboarding ? (
-              <ArrowRight className="h-4 w-4" />
+            {error ? (
+              <div className="clinical-alert clinical-alert-danger flex items-start gap-2.5 text-xs font-medium">
+                <AlertCircle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-danger-text"
+                  aria-hidden="true"
+                />
+                <span>{error}</span>
+              </div>
+            ) : savedBanner ? (
+              <div className="clinical-alert clinical-alert-success flex items-center gap-2.5 text-xs font-semibold">
+                <CheckCircle2
+                  className="h-4 w-4 shrink-0 text-success-text"
+                  aria-hidden="true"
+                />
+                <span>
+                  Profile saved — your next skin assessment is automatically pre-filled.
+                </span>
+              </div>
             ) : (
-              <Save className="h-4 w-4" />
+              <div className="clinical-well flex min-h-[48px] items-center px-4 py-2.5 text-xs text-ink-muted">
+                Changes save to your account and auto-fill every future skin assessment.
+              </div>
             )}
-            {saving
-              ? "Saving..."
-              : isOnboarding
-              ? "Save & Continue to Assessment"
-              : "Save Health Profile"}
-          </button>
+          </div>
         </div>
       </section>
     </div>
