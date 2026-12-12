@@ -40,7 +40,7 @@ export function TriageActionDock({
           className="clinical-btn clinical-btn-secondary px-4 text-xs"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Adjust Triggers
+          Adjust Context
         </button>
         <button
           type="button"
@@ -67,7 +67,7 @@ export function TriageActionDock({
               {" · "}
               {siteLabel}
               {" · "}
-              <span className="tabular-nums">Monk {monkTone}</span>
+              <span className="tabular-nums">Tone {monkTone}</span>
               {staleIntake && (
                 <span className="ml-2 font-semibold text-warning-text">· Updated</span>
               )}
@@ -85,7 +85,7 @@ export function TriageActionDock({
                 </>
               ) : (
                 <>
-                  {staleIntake ? "Re-Analyze Assessment" : "Continue to Triggers"}
+                  {staleIntake ? "Update Context" : "Continue to Context"}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}
@@ -112,11 +112,11 @@ export function TriageActionDock({
               {loadingStage2 ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Generating Report...
+                  Preparing Summary...
                 </>
               ) : (
                 <>
-                  Generate Clinical Report
+                  View Summary
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}

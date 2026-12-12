@@ -9,7 +9,7 @@ import type { TopTab } from "./types";
 interface WorkbenchHeaderProps {
   user: AuthUser | null;
   profileCompleted: boolean;
-  health: HealthResponse | null;
+  health?: HealthResponse | null;
   backendOffline: boolean;
   tab: TopTab;
   navItems: Array<[TopTab, string]>;
@@ -21,7 +21,6 @@ interface WorkbenchHeaderProps {
 export function WorkbenchHeader({
   user,
   profileCompleted,
-  health,
   backendOffline,
   tab,
   navItems,
@@ -53,23 +52,16 @@ export function WorkbenchHeader({
 
   return (
     <>
-      {/* Sticky Single-Row Header (64px height on both mobile & desktop) */}
+      {/* Sticky Single-Row Apple Header */}
       <header className="no-print clinical-header sticky top-0 z-[var(--z-sticky)]">
         <div className="clinical-studio-container flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-input bg-primary text-xs font-bold tracking-tight text-primary-fg shadow-xs">
               NRx
             </div>
-            <div className="min-w-0">
-              <span className="block truncate font-heading text-[15px] font-bold tracking-tight text-ink">
-                Nidaan-Rx
-              </span>
-              <span className="hidden truncate text-[11px] text-ink-secondary lg:block">
-                {health?.active_backbone
-                  ? `${health.active_backbone.replace("_", " ")} · ${health.device}`
-                  : "Indian Derm Triage"}
-              </span>
-            </div>
+            <span className="truncate font-heading text-[16px] font-bold tracking-tight text-ink">
+              Nidaan-Rx
+            </span>
           </div>
 
           <nav
@@ -121,7 +113,7 @@ export function WorkbenchHeader({
         </div>
       </header>
 
-      {/* Mobile Non-Sticky Navigation Rail (keeps sticky header compact <= 64px) */}
+      {/* Mobile Non-Sticky Navigation Rail */}
       <div className="no-print clinical-studio-container px-4 pt-3 md:hidden">
         <nav
           aria-label="Mobile navigation"

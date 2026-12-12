@@ -122,7 +122,7 @@ function CaseStatusBadge({ c }: { c: CaseSummary }) {
     return (
       <span className="clinical-badge clinical-badge-warning whitespace-nowrap px-2.5 text-[11px]">
         <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-        <span>Escalated (G8)</span>
+        <span>Escalated</span>
       </span>
     );
   }
@@ -130,7 +130,7 @@ function CaseStatusBadge({ c }: { c: CaseSummary }) {
     return (
       <span className="clinical-badge clinical-badge-warning whitespace-nowrap px-2.5 text-[11px]">
         <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-        <span>OOD flag</span>
+        <span>Needs Doctor Review</span>
       </span>
     );
   }
@@ -194,9 +194,7 @@ function TrajectoryMeter({
             ) : (
               <Minus className="h-3 w-3 shrink-0" aria-hidden="true" />
             )}
-            <span>
-              {delta === 0 ? "No change" : `${delta > 0 ? `+${delta}` : delta} pts`}
-            </span>
+            <span>{delta === 0 ? "No change" : `${delta > 0 ? `+${delta}` : delta} pts`}</span>
           </span>
         ) : (
           <span className="clinical-badge clinical-badge-neutral text-[11px]">Baseline</span>
@@ -489,7 +487,7 @@ export function CasesHistoryView({
     detail?.assessment?.top_matches?.[0]?.display_name ||
     selectedSummary?.top_condition_name ||
     selectedSummary?.top_condition_id ||
-    "Clinical triage record";
+    "Saved assessment";
   const drawerFormattedDate = formatDateLabel(
     detail?.created_at || selectedSummary?.created_at
   );
@@ -504,18 +502,18 @@ export function CasesHistoryView({
   return (
     <>
       <div className="space-y-6">
-        {/* Studio Header */}
+        {/* Clean Apple Header */}
         <section className="clinical-hero-panel p-5 sm:p-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h1 className="text-[28px] sm:text-[32px] font-bold leading-[1.2] tracking-[-0.025em] text-ink">
-                Longitudinal Cases & Follow-Up Vault
+                Saved Cases & Follow-Ups
               </h1>
               <p className="mt-1.5 max-w-[72ch] text-sm leading-relaxed text-ink-secondary">
-                Open any saved case to inspect its clinical dossier, log Day 7 / Day 14 recovery check-ins, and run Gate 8 longitudinal escalation checks.
+                Open any saved assessment to review recommendations and log follow-up check-ins.
               </p>
             </div>
-            <span className="clinical-badge clinical-badge-info bg-surface self-start lg:self-center">
+            <span className="clinical-badge clinical-badge-info self-start lg:self-center">
               <FolderKanban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="tabular-nums">
                 {cases.length} saved record{cases.length === 1 ? "" : "s"}
@@ -524,7 +522,7 @@ export function CasesHistoryView({
           </div>
         </section>
 
-        {/* 4-Tile Clinical KPI Strip */}
+        {/* 4 Clean Apple KPI Tiles */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="clinical-kpi-card">
             <p className="text-xs font-semibold text-ink-secondary">Total Cases</p>
@@ -539,13 +537,13 @@ export function CasesHistoryView({
             </p>
           </div>
           <div className="clinical-kpi-card clinical-kpi-card-warning">
-            <p className="text-xs font-semibold text-warning-text">Gate-8 Escalated</p>
+            <p className="text-xs font-semibold text-warning-soft-fg">Escalated</p>
             <p className="mt-1 font-mono text-2xl font-bold text-warning-text tabular-nums">
               {kpis.escalated}
             </p>
           </div>
           <div className="clinical-kpi-card clinical-kpi-card-danger">
-            <p className="text-xs font-semibold text-danger-text">Hard Stops</p>
+            <p className="text-xs font-semibold text-danger-soft-fg">Hard Stops</p>
             <p className="mt-1 font-mono text-2xl font-bold text-danger-text tabular-nums">
               {kpis.hardStops}
             </p>
@@ -568,7 +566,7 @@ export function CasesHistoryView({
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="relative w-full lg:max-w-sm">
                 <label htmlFor={searchId} className="sr-only">
-                  Search cases by ID or condition
+                  Search saved cases by condition
                 </label>
                 <Search
                   aria-hidden="true"
@@ -579,15 +577,15 @@ export function CasesHistoryView({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Case ID (NRX-...) or condition..."
+                  placeholder="Search saved cases by condition..."
                   className="clinical-input pl-10"
                 />
               </div>
 
               <div
                 role="group"
-                aria-label="Filter cases by clinical status"
-                className="clinical-segment grid w-full grid-cols-2 sm:inline-grid sm:w-auto sm:grid-cols-4"
+                aria-label="Filter cases by status"
+                className="clinical-segment grid w-full grid-cols-2 sm:inline-flex sm:w-auto"
               >
                 {FILTER_OPTIONS.map((opt) => {
                   const active = statusFilter === opt.value;
@@ -613,10 +611,10 @@ export function CasesHistoryView({
             <div className="py-12 text-center">
               <Clock className="mx-auto h-7 w-7 text-ink-muted" aria-hidden="true" />
               <h2 className="mt-2.5 text-sm font-semibold text-ink">
-                No triage assessments saved yet
+                No assessments saved yet
               </h2>
               <p className="mx-auto mt-1 max-w-[54ch] text-xs leading-relaxed text-ink-secondary">
-                Complete a clinical assessment to store its report, safety audit log, and follow-up timeline here.
+                Complete a skin assessment to store its summary, safety checks, and follow-up timeline here.
               </p>
             </div>
           ) : filteredCases.length === 0 ? (
@@ -663,10 +661,10 @@ export function CasesHistoryView({
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-ink-secondary">Confidence:</span>
+                          <span className="text-ink-secondary">Match:</span>
                           <span className="font-mono font-bold text-primary-text tabular-nums">
                             {c.top_confidence != null
-                              ? `${(c.top_confidence * 100).toFixed(1)}%`
+                              ? `${Math.round(c.top_confidence * 100)}%`
                               : "—"}
                           </span>
                         </div>
@@ -674,9 +672,7 @@ export function CasesHistoryView({
                           <TrendBadge
                             trend={c.latest_followup_trend || "improving"}
                             escalated={Boolean(c.longitudinal_escalated)}
-                            label={`Day ${c.latest_followup_day} · ${c.latest_followup_trend}${
-                              c.longitudinal_escalated ? " (G8)" : ""
-                            }`}
+                            label={`Day ${c.latest_followup_day} · ${c.latest_followup_trend}`}
                           />
                         ) : (
                           <span className="clinical-badge clinical-badge-neutral text-[11px]">
@@ -722,12 +718,7 @@ export function CasesHistoryView({
                     <tr className="border-b border-line text-ink-secondary">
                       <th className="whitespace-nowrap py-2.5 pr-2 font-semibold">Case ID</th>
                       <th className="px-2 py-2.5 font-semibold">Condition</th>
-                      <th
-                        className="whitespace-nowrap px-2 py-2.5 font-semibold"
-                        title="Top differential confidence"
-                      >
-                        Conf.
-                      </th>
+                      <th className="whitespace-nowrap px-2 py-2.5 font-semibold">Match</th>
                       <th className="whitespace-nowrap px-2 py-2.5 font-semibold">Follow-Up</th>
                       <th className="whitespace-nowrap px-2 py-2.5 font-semibold">Status</th>
                       <th className="whitespace-nowrap py-2.5 pl-2 text-right font-semibold">
@@ -761,7 +752,7 @@ export function CasesHistoryView({
                           </td>
                           <td className="whitespace-nowrap px-2 py-3.5 align-middle font-mono font-bold text-primary-text tabular-nums">
                             {c.top_confidence != null
-                              ? `${(c.top_confidence * 100).toFixed(1)}%`
+                              ? `${Math.round(c.top_confidence * 100)}%`
                               : "—"}
                           </td>
                           <td className="whitespace-nowrap px-2 py-3.5 align-middle">
@@ -769,9 +760,7 @@ export function CasesHistoryView({
                               <TrendBadge
                                 trend={c.latest_followup_trend || "improving"}
                                 escalated={Boolean(c.longitudinal_escalated)}
-                                label={`Day ${c.latest_followup_day} · ${c.latest_followup_trend}${
-                                  c.longitudinal_escalated ? " (G8)" : ""
-                                }`}
+                                label={`Day ${c.latest_followup_day} · ${c.latest_followup_trend}`}
                               />
                             ) : (
                               <span className="whitespace-nowrap text-xs text-ink-muted">Baseline</span>
@@ -890,7 +879,7 @@ export function CasesHistoryView({
 
               {detail && (
                 <>
-                  {/* Longitudinal Follow-Up Tracker (Gate 8) */}
+                  {/* Follow-Up Check Tracker */}
                   <section className="clinical-bento p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -898,11 +887,9 @@ export function CasesHistoryView({
                           <CalendarClock className="h-5 w-5" aria-hidden="true" />
                         </div>
                         <div>
-                          <h3 className="text-[15px] font-bold text-ink">
-                            Longitudinal Follow-Up Tracker (Gate 8)
-                          </h3>
+                          <h3 className="text-[15px] font-bold text-ink">Follow-Up Check</h3>
                           <p className="text-xs text-ink-secondary">
-                            Escalates automatically if worsening at Day 7+ or unchanged at Day 14+.
+                            Recommends a doctor visit if worsening at Day 7+ or unchanged at Day 14+.
                           </p>
                         </div>
                       </div>
@@ -932,17 +919,17 @@ export function CasesHistoryView({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
                           <Activity className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                          <span>Symptom Trajectory Comparison</span>
+                          <span>Symptom Trajectory</span>
                         </span>
                         <span className="text-[11px] font-medium text-ink-muted tabular-nums">
                           {latestFu
-                            ? `Day 0 baseline → Day ${latestFu.followup_day}`
+                            ? `Day 0 → Day ${latestFu.followup_day}`
                             : "Log a Day 7 or Day 14 check-in to compare"}
                         </span>
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <TrajectoryMeter
-                          title="Itch score"
+                          title="Itch"
                           baseline={baselineItch}
                           latest={latestItch}
                           latestDay={latestFu?.followup_day ?? null}
@@ -950,7 +937,7 @@ export function CasesHistoryView({
                           toneWhenBaseline="primary"
                         />
                         <TrajectoryMeter
-                          title="Pain / burning score"
+                          title="Pain / burning"
                           baseline={baselinePain}
                           latest={latestPain}
                           latestDay={latestFu?.followup_day ?? null}
@@ -968,7 +955,7 @@ export function CasesHistoryView({
                           className="absolute -left-[22px] top-4 h-2.5 w-2.5 rounded-full bg-primary-text ring-4 ring-surface"
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-bold text-ink">Day 0 · Initial Triage</span>
+                          <span className="font-bold text-ink">Day 0 · Initial Assessment</span>
                           <span className="font-mono text-xs text-ink-secondary tabular-nums">
                             Itch {baselineItch}/10 · Pain {baselinePain}/10
                           </span>
@@ -1011,7 +998,7 @@ export function CasesHistoryView({
                               {fu.escalated && (
                                 <span className="clinical-badge clinical-badge-solid-warning text-[11px]">
                                   <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                                  <span>Gate 8 Escalated</span>
+                                  <span>Escalated</span>
                                 </span>
                               )}
                             </div>
@@ -1107,7 +1094,7 @@ export function CasesHistoryView({
                               id={trendLabelId}
                               className="block text-xs font-semibold text-ink"
                             >
-                              Clinical Progress Trend
+                              How is the skin changing?
                             </span>
                             <div
                               role="group"
@@ -1191,7 +1178,7 @@ export function CasesHistoryView({
                             maxLength={500}
                             value={fuNotes}
                             onChange={(e) => setFuNotes(e.target.value)}
-                            placeholder="e.g., Border still expanding after 7 days of OTC cream..."
+                            placeholder="e.g., Redness fading after 7 days of gentle care..."
                             className="clinical-input mt-1.5"
                           />
                         </div>
@@ -1200,7 +1187,7 @@ export function CasesHistoryView({
                           <div className="clinical-alert clinical-alert-warning flex items-start gap-2.5">
                             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                             <span>
-                              Gate 8 will trigger an in-person dermatologist escalation notice for Day {fuDay} ({fuTrend}).
+                              An in-person dermatologist check will be advised for Day {fuDay} ({fuTrend}).
                             </span>
                           </div>
                         )}
@@ -1216,9 +1203,7 @@ export function CasesHistoryView({
                             ) : (
                               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                             )}
-                            <span>
-                              {submittingFu ? "Running Gate 8..." : "Save & Run Gate 8 Check"}
-                            </span>
+                            <span>{submittingFu ? "Saving..." : "Save Follow-Up"}</span>
                           </button>
                         </div>
                       </form>

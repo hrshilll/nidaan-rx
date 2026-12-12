@@ -152,8 +152,8 @@ export function SavedProfileSummaryCard({
                 style={{ backgroundColor: monkSwatch?.hex ?? "transparent" }}
               />
               <span>
-                Monk {profile.monk_skin_tone} · Fitz{" "}
-                {FITZ_ROMAN[profile.fitzpatrick_tone] || profile.fitzpatrick_tone}
+                Type {FITZ_ROMAN[profile.fitzpatrick_tone] || profile.fitzpatrick_tone} · Tone{" "}
+                {profile.monk_skin_tone}
               </span>
             </p>
           </div>

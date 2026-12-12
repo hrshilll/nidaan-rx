@@ -96,7 +96,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        <div className="clinical-hero-panel flex items-start gap-3 p-4 pr-14">
+        <div className="clinical-well flex items-start gap-3 p-4 pr-14">
           <div className="upload-slot flex h-11 w-11 shrink-0 items-center justify-center rounded-well">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -125,7 +125,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         />
 
         <p className="mt-4 text-center text-xs leading-relaxed text-ink-muted">
-          Session-scoped authentication keeps your baseline profile and triage records private to your account.
+          Your health profile and skin assessment history stay private to your account.
         </p>
       </div>
     </div>

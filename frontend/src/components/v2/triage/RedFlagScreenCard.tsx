@@ -27,10 +27,10 @@ export function RedFlagScreenCard({
           </div>
           <div>
             <h2 id={headingId} className="text-[17px] font-bold tracking-tight text-ink">
-              Urgent Red-Flag Screen
+              Urgent Symptom Check
             </h2>
             <p className="mt-0.5 text-[13px] text-ink-secondary">
-              Toggle any warning sign below to trigger immediate escalation.
+              Toggle any warning sign below if it applies right now.
             </p>
           </div>
         </div>

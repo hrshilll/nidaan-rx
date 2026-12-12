@@ -242,12 +242,10 @@ export function NidaanWorkbench() {
       setStep(2);
       scrollToTop();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Stage-1 triage failed.";
+      const msg = err instanceof Error ? err.message : "Could not analyze photos. Please try again.";
       if (msg.toLowerCase().includes("failed to fetch")) {
         setBackendOffline(true);
-        setErrorMsg(
-          "Cannot reach the FastAPI server on port 8000. Start it with: PYTHONPATH=backend uvicorn app.main:app --reload --port 8000"
-        );
+        setErrorMsg("Unable to reach the clinical service. Please check your connection and try again.");
       } else {
         setErrorMsg(msg);
       }
@@ -275,7 +273,7 @@ export function NidaanWorkbench() {
       fetchRecentCases(20).then(setCases).catch(() => null);
       scrollToTop();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Stage-2 assessment failed.");
+      setErrorMsg(err instanceof Error ? err.message : "Could not prepare your summary. Please try again.");
     } finally {
       setLoadingStage2(false);
     }
@@ -363,10 +361,10 @@ export function NidaanWorkbench() {
                 aria-hidden="true"
               />
               <div>
-                <p className="font-semibold">Backend server offline on port 8000</p>
-                <code className="mt-0.5 block font-mono text-[11px]">
-                  PYTHONPATH=backend uvicorn app.main:app --reload --port 8000
-                </code>
+                <p className="font-semibold">Clinical service is currently offline</p>
+                <p className="mt-0.5">
+                  Unable to reach the clinical service. Please check your connection and try again.
+                </p>
               </div>
             </div>
             <button
@@ -409,7 +407,7 @@ export function NidaanWorkbench() {
                       }}
                       className="clinical-btn clinical-btn-outline shrink-0 px-3.5 text-xs"
                     >
-                      Turn off Quality Gate
+                      Turn off Photo Quality Check
                     </button>
                   )}
               </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId } from "react";
-import { Activity, HeartPulse } from "lucide-react";
+import { HeartPulse } from "lucide-react";
 import type { CaseContextInput, TriageStageResponse } from "@/lib/api";
 
 interface TriggersReviewStepProps {
@@ -23,6 +23,10 @@ export function TriggersReviewStep({
   const triggerHeadingId = useId();
   const otherNoteId = useId();
 
+  const topMatches = Object.entries(triageRes.stage1_output.condition_probs)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4);
+
   return (
     <div className="space-y-6">
       <section aria-labelledby={visualHeadingId} className="clinical-bento p-5 sm:p-7">
@@ -33,57 +37,14 @@ export function TriggersReviewStep({
             </div>
             <div>
               <h2 id={visualHeadingId} className="text-[17px] font-bold tracking-tight text-ink">
-                Initial Visual & Context Triage
+                Initial Visual Patterns
               </h2>
-              <p className="mt-0.5 font-mono text-xs text-ink-secondary tabular-nums">
-                {triageRes.backbone} · {triageRes.latency_ms.toFixed(0)} ms · OOD{" "}
-                {triageRes.stage1_output.ood_score.toFixed(2)}
+              <p className="mt-0.5 text-[13px] text-ink-secondary">
+                Early skin patterns observed from your photos and symptoms before adding triggers.
               </p>
             </div>
           </div>
 
-          <span
-            className={`clinical-badge ${
-              triageRes.stage1_output.is_ood ? "clinical-badge-warning" : "clinical-badge-success"
-            }`}
-          >
-            {triageRes.stage1_output.is_ood ? "Out-of-Distribution" : "In-Distribution"}
-          </span>
-        </div>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {Object.entries(triageRes.stage1_output.condition_probs)
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 4)
-            .map(([condId, prob], idx) => (
-              <div
-                key={condId}
-                className={`p-4 ${idx === 0 ? "clinical-card-highlight" : "clinical-well"}`}
-              >
-                <div className="flex items-center justify-between gap-2 text-[13px]">
-                  <span className="font-semibold capitalize text-ink">
-                    {condId.replaceAll("_", " ")}
-                  </span>
-                  <span className="font-mono font-bold text-primary-text tabular-nums">
-                    {(prob * 100).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="clinical-meter-track mt-2">
-                  <div
-                    className="clinical-meter-fill"
-                    style={{ width: `${Math.min(100, prob * 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-secondary">
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
-            <Activity className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
-            MIL weights:{" "}
-            {triageRes.view_attention_weights.map((w) => `${(w * 100).toFixed(0)}%`).join(" · ")}
-          </span>
           <button
             type="button"
             onClick={onEditPhotos}
@@ -92,16 +53,42 @@ export function TriggersReviewStep({
             Edit photos
           </button>
         </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {topMatches.map(([condId, prob], idx) => (
+            <div
+              key={condId}
+              className={`p-4 ${idx === 0 ? "clinical-card-highlight" : "clinical-well"}`}
+            >
+              <div className="flex items-center justify-between gap-2 text-[13px]">
+                <span className="font-semibold capitalize text-ink">
+                  {condId.replaceAll("_", " ")}
+                </span>
+                {idx === 0 && (
+                  <span className="clinical-badge clinical-badge-info text-[11px]">
+                    Closest visual match
+                  </span>
+                )}
+              </div>
+              <div className="clinical-meter-track mt-2.5">
+                <div
+                  className="clinical-meter-fill"
+                  style={{ width: `${Math.max(8, Math.min(100, prob * 100))}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section aria-labelledby={triggerHeadingId} className="clinical-bento space-y-5 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id={triggerHeadingId} className="text-[17px] font-bold tracking-tight text-ink">
-              Possible Contributing Triggers
+              Contributing Factors
             </h2>
             <p className="mt-0.5 text-[13px] text-ink-secondary">
-              Select only the exact factors that apply to you.
+              Select any recent exposures or habits that apply to you.
             </p>
           </div>
           <span className="clinical-badge clinical-badge-info tabular-nums">
@@ -112,14 +99,7 @@ export function TriggersReviewStep({
         <div className="space-y-4">
           {triageRes.dynamic_trigger_buckets.map((bucket) => (
             <div key={bucket.bucket_id} className="clinical-well space-y-3 p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-[13px] font-bold text-ink">{bucket.title}</h3>
-                {bucket.india_critical && (
-                  <span className="clinical-badge clinical-badge-warning text-[11px]">
-                    India Context
-                  </span>
-                )}
-              </div>
+              <h3 className="text-[13px] font-bold text-ink">{bucket.title}</h3>
               <div className="flex flex-wrap gap-2">
                 {bucket.triggers.map((tr) => {
                   const active = caseCtx.active_triggers.includes(tr.trigger_id);

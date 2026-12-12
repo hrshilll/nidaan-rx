@@ -4,7 +4,6 @@ import React, { useId, useState } from "react";
 import {
   AlertOctagon,
   AlertTriangle,
-  ArrowRight,
   BadgeCheck,
   CheckCircle2,
   ChevronDown,
@@ -13,7 +12,6 @@ import {
   Loader2,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
   TrendingDown,
   TrendingUp,
@@ -32,12 +30,12 @@ interface ClinicalReportViewProps {
   patientAge?: number;
 }
 
-function GateActionBadge({ action }: { action: GateEvent["action"] }) {
+function SafetyStatusBadge({ action }: { action: GateEvent["action"] }) {
   if (action === "HARD_STOP" || action === "BLOCK") {
     return (
       <span className="clinical-badge clinical-badge-danger whitespace-nowrap text-[11px]">
         <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
-        <span>{action === "HARD_STOP" ? "Hard stop" : "Blocked"}</span>
+        <span>Blocked</span>
       </span>
     );
   }
@@ -45,7 +43,7 @@ function GateActionBadge({ action }: { action: GateEvent["action"] }) {
     return (
       <span className="clinical-badge clinical-badge-warning whitespace-nowrap text-[11px]">
         <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
-        <span>{action === "MODIFY" ? "Modified" : "Warning"}</span>
+        <span>Caution</span>
       </span>
     );
   }
@@ -57,14 +55,10 @@ function GateActionBadge({ action }: { action: GateEvent["action"] }) {
   );
 }
 
-function gateMatrixTone(action: GateEvent["action"]): string {
-  if (action === "HARD_STOP" || action === "BLOCK") {
-    return "border-danger-soft-border bg-danger-soft text-danger-soft-fg";
-  }
-  if (action === "MODIFY" || action === "WARN") {
-    return "border-warning-soft-border bg-warning-soft text-warning-soft-fg";
-  }
-  return "border-success-soft-border bg-success-soft text-success-soft-fg";
+function confidenceLabel(prob: number): string {
+  if (prob >= 0.7) return "Strong match";
+  if (prob >= 0.4) return "Likely match";
+  return "Possible match";
 }
 
 function formatTriggerLabel(t: Record<string, unknown>): string {
@@ -84,7 +78,7 @@ function TreatmentSection({
   title: string;
   subtitle: string;
   cards: EvaluatedTreatmentCard[];
-  tone: "green" | "cyan";
+  tone: "green" | "blue";
 }) {
   if (!cards || cards.length === 0) return null;
 
@@ -97,8 +91,6 @@ function TreatmentSection({
     return best;
   }, 0);
 
-  const totalPmbjpCount = cards.reduce((sum, card) => sum + card.pmbjp_matches.length, 0);
-
   return (
     <section className="clinical-bento p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -109,11 +101,8 @@ function TreatmentSection({
         {bestSavings > 0 && (
           <div className="clinical-kpi-card clinical-kpi-card-success flex items-center gap-2 py-2 px-3">
             <BadgeCheck className="h-4 w-4 shrink-0 text-success-text" aria-hidden="true" />
-            <span className="text-xs font-bold text-ink tabular-nums">
-              Save up to {Math.round(bestSavings)}% via PMBJP
-            </span>
-            <span className="font-mono text-[11px] text-ink-muted tabular-nums">
-              ({totalPmbjpCount} SKU{totalPmbjpCount === 1 ? "" : "s"})
+            <span className="text-xs font-semibold text-success-soft-fg tabular-nums">
+              Save up to {Math.round(bestSavings)}% with Jan Aushadhi
             </span>
           </div>
         )}
@@ -170,11 +159,9 @@ function TreatmentSection({
 
             {card.pmbjp_matches.length > 0 && (
               <div className="mt-4 rounded-well border border-success-soft-border bg-success-soft p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-success-soft-fg">
-                    <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Jan Aushadhi (PMBJP) verified equivalents</span>
-                  </div>
+                <div className="mb-3 flex items-center gap-1.5 text-xs font-bold text-success-soft-fg">
+                  <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Jan Aushadhi generic alternatives</span>
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   {card.pmbjp_matches.map((m, idx) => (
@@ -193,11 +180,6 @@ function TreatmentSection({
                         )}
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-ink-secondary">
-                        {m.generic_code && (
-                          <span className="font-mono text-[11px] text-ink-muted">
-                            #{m.generic_code}
-                          </span>
-                        )}
                         <span>{m.vehicle}</span>
                         {m.commercial_avg_inr != null && (
                           <span className="font-mono text-ink-muted line-through tabular-nums">
@@ -225,11 +207,9 @@ function TreatmentSection({
 export function ClinicalReportView({
   assessment,
   caseId,
-  backbone,
   patientAge,
 }: ClinicalReportViewProps) {
   const [auditOpen, setAuditOpen] = useState(false);
-  const [selectedGateId, setSelectedGateId] = useState<string | null>(null);
   const [selectedTrigger, setSelectedTrigger] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -248,36 +228,30 @@ export function ClinicalReportView({
 
   const topMatch = assessment.top_matches[0] ?? null;
   const topPct = topMatch ? Math.min(100, Math.max(0, topMatch.posterior_prob * 100)) : 0;
-  const topDelta = topMatch ? (topMatch.posterior_prob - topMatch.prior_prob) * 100 : 0;
 
-  const ringRadius = 44;
+  const ringRadius = 42;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - topPct / 100);
 
   const triggered = assessment.safety_audit_log.filter((g) => g.triggered);
-  const blockedCount = triggered.filter(
+  const blockedChecks = triggered.filter(
     (g) => g.action === "BLOCK" || g.action === "HARD_STOP"
-  ).length;
-  const modifiedCount = triggered.filter(
+  );
+  const cautionChecks = triggered.filter(
     (g) => g.action === "MODIFY" || g.action === "WARN"
-  ).length;
-  const passedCount = assessment.safety_audit_log.length - blockedCount - modifiedCount;
+  );
+  const passedCount =
+    assessment.safety_audit_log.length - blockedChecks.length - cautionChecks.length;
+  const flaggedChecks = [...blockedChecks, ...cautionChecks];
 
   const isPediatric = patientAge != null && patientAge < 18;
 
   return (
     <div className="@container space-y-6">
-      {/* Mandatory Clinical Disclaimer (always rendered) */}
+      {/* Mandatory Clinical Disclaimer */}
       <div className="clinical-alert clinical-alert-info flex items-start gap-2.5">
         <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        <p className="text-[13px] leading-relaxed">
-          {assessment.disclaimer_banner}
-          {backbone ? (
-            <span className="ml-1.5 font-mono text-xs text-primary-soft-fg/90">
-              · Backbone: {backbone}
-            </span>
-          ) : null}
-        </p>
+        <p className="text-[13px] leading-relaxed">{assessment.disclaimer_banner}</p>
       </div>
 
       {/* Urgent Hard-Stop Banner */}
@@ -293,14 +267,14 @@ export function ClinicalReportView({
               </h2>
               <p className="mt-1 max-w-[72ch] text-[13px] leading-relaxed text-danger-soft-fg">
                 {assessment.escalation_reason ||
-                  "Red-flag clinical signs or high-risk features were detected. Self-treatment is suppressed—please consult a doctor promptly."}
+                  "Warning signs were detected. Self-treatment is suppressed—please consult a doctor promptly."}
               </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* Gate 8 Longitudinal Escalation Banner (Non-Hard-Stop Escalation) */}
+      {/* Non-Hard-Stop Longitudinal Escalation Notice */}
       {!assessment.escalation_hard_stop && assessment.escalation_reason && (
         <div
           role="alert"
@@ -312,7 +286,7 @@ export function ClinicalReportView({
             </div>
             <div className="min-w-0">
               <h2 className="text-[15px] font-bold text-warning-soft-fg">
-                Longitudinal Escalation Notice (Gate 8)
+                Follow-Up Doctor Review Advised
               </h2>
               <p className="mt-1 max-w-[72ch] text-[13px] leading-relaxed text-warning-soft-fg">
                 {assessment.escalation_reason}
@@ -346,28 +320,28 @@ export function ClinicalReportView({
         </div>
       )}
 
-      {/* Verdict Hero Banner */}
+      {/* Calm Apple Verdict Hero */}
       <section className="clinical-hero-panel p-5 sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-            {/* SVG Confidence Ring */}
-            <div className="relative flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
+            {/* Clean Confidence Ring */}
+            <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
               <svg
-                viewBox="0 0 112 112"
+                viewBox="0 0 104 104"
                 className="h-full w-full -rotate-90"
                 aria-hidden="true"
               >
                 <circle
-                  cx="56"
-                  cy="56"
+                  cx="52"
+                  cy="52"
                   r={ringRadius}
                   fill="none"
                   stroke="var(--s-line-strong)"
-                  strokeWidth="8"
+                  strokeWidth="7"
                 />
                 <circle
-                  cx="56"
-                  cy="56"
+                  cx="52"
+                  cy="52"
                   r={ringRadius}
                   fill="none"
                   stroke={
@@ -375,7 +349,7 @@ export function ClinicalReportView({
                       ? "var(--s-danger-text)"
                       : "var(--s-primary-text)"
                   }
-                  strokeWidth="8"
+                  strokeWidth="7"
                   strokeLinecap="round"
                   strokeDasharray={ringCircumference}
                   strokeDashoffset={ringOffset}
@@ -383,12 +357,10 @@ export function ClinicalReportView({
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="font-mono text-xl sm:text-2xl font-bold text-ink tabular-nums">
-                  {topPct.toFixed(0)}%
+                <span className="font-mono text-xl font-bold text-ink tabular-nums">
+                  {Math.round(topPct)}%
                 </span>
-                <span className="text-[11px] font-semibold text-ink-secondary">
-                  Posterior
-                </span>
+                <span className="text-[11px] font-medium text-ink-secondary">Match</span>
               </div>
             </div>
 
@@ -397,52 +369,28 @@ export function ClinicalReportView({
                 {assessment.escalation_hard_stop ? (
                   <span className="clinical-badge clinical-badge-solid-danger text-[11px]">
                     <AlertOctagon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>Safety hard-stop</span>
+                    <span>Urgent doctor review</span>
                   </span>
                 ) : (
-                  <span className="clinical-badge clinical-badge-solid-primary text-[11px]">
-                    <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>Primary differential</span>
+                  <span className="clinical-badge clinical-badge-info text-[11px]">
+                    {topMatch ? confidenceLabel(topMatch.posterior_prob) : "Assessment ready"}
                   </span>
                 )}
                 {caseId && (
-                  <span className="clinical-badge clinical-badge-neutral bg-surface font-mono text-[11px] text-ink">
+                  <span className="clinical-badge clinical-badge-neutral font-mono text-[11px]">
                     {caseId}
                   </span>
                 )}
               </div>
 
               <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-ink break-words">
-                {topMatch ? topMatch.display_name : "Clinical Assessment Summary"}
+                {topMatch ? topMatch.display_name : "Assessment Summary"}
               </h2>
 
               {topMatch && (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary tabular-nums">
-                  <span className="capitalize font-medium text-ink">
-                    {topMatch.tier1_family.replaceAll("_", " ")}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono">
-                    Stage-1 {(topMatch.prior_prob * 100).toFixed(1)}% → Refined{" "}
-                    {(topMatch.posterior_prob * 100).toFixed(1)}%
-                  </span>
-                  {Math.abs(topDelta) >= 0.2 && (
-                    <span
-                      className={`clinical-badge font-mono text-[11px] ${
-                        topDelta > 0 ? "clinical-badge-success" : "clinical-badge-warning"
-                      }`}
-                    >
-                      {topDelta > 0 ? (
-                        <TrendingUp className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <TrendingDown className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>
-                        {topDelta > 0 ? `+${topDelta.toFixed(1)}%` : `${topDelta.toFixed(1)}%`}
-                      </span>
-                    </span>
-                  )}
-                </div>
+                <p className="text-xs capitalize text-ink-secondary">
+                  {topMatch.tier1_family.replaceAll("_", " ")}
+                </p>
               )}
             </div>
           </div>
@@ -491,26 +439,26 @@ export function ClinicalReportView({
 
       {/* Asymmetric 12-Col Clinical Dossier Bento */}
       <div className="grid gap-6 @4xl:grid-cols-12 @4xl:items-start">
-        {/* Primary Column: Differentials + Treatments + Lifestyle */}
+        {/* Primary Column: Likely Matches + Treatments + Lifestyle */}
         <div className="space-y-6 @4xl:col-span-7">
-          {/* Bayesian Shift Comparison */}
+          {/* Likely Matches */}
           <section className="clinical-bento p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-[17px] font-bold tracking-[-0.015em] text-ink">
-                  Differential Assessment & Bayesian Shift
+                  Likely Matches
                 </h2>
                 <p className="mt-0.5 text-[13px] text-ink-secondary">
-                  Stage-1 vision prior compared against Stage-2 clinical trigger posterior.
+                  Ranked by your photos and symptom context.
                 </p>
               </div>
               {selectedTrigger && (
                 <button
                   type="button"
                   onClick={() => setSelectedTrigger(null)}
-                  className="clinical-btn clinical-btn-outline clinical-btn-compact min-h-11 text-xs"
+                  className="clinical-btn clinical-btn-outline min-h-11 px-3 text-xs"
                 >
-                  <span>Clear trigger filter: {selectedTrigger}</span>
+                  <span>Clear filter: {selectedTrigger}</span>
                 </button>
               )}
             </div>
@@ -552,11 +500,11 @@ export function ClinicalReportView({
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <span className="font-mono text-lg font-bold text-primary-text tabular-nums">
-                          {posteriorPct.toFixed(1)}%
+                          {Math.round(posteriorPct)}%
                         </span>
-                        {Math.abs(delta) >= 0.2 && (
+                        {Math.abs(delta) >= 2 && (
                           <span
-                            className={`clinical-badge font-mono text-[11px] tabular-nums ${
+                            className={`clinical-badge text-[11px] ${
                               delta > 0 ? "clinical-badge-success" : "clinical-badge-warning"
                             }`}
                           >
@@ -565,20 +513,18 @@ export function ClinicalReportView({
                             ) : (
                               <TrendingDown className="h-3 w-3 shrink-0" aria-hidden="true" />
                             )}
-                            <span>
-                              {delta > 0 ? `+${delta.toFixed(1)}%` : `${delta.toFixed(1)}%`}
-                            </span>
+                            <span>{delta > 0 ? "Higher with symptoms" : "Lower with symptoms"}</span>
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Stage-1 vs Stage-2 Animated Meters */}
+                    {/* Initial photo vs With your symptoms */}
                     <div className="mt-3.5 space-y-2">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-[11px] text-ink-muted tabular-nums">
-                          <span>Stage-1 vision prior</span>
-                          <span className="font-mono">{priorPct.toFixed(1)}%</span>
+                          <span>Initial photo</span>
+                          <span className="font-mono">{Math.round(priorPct)}%</span>
                         </div>
                         <div className="clinical-meter-track h-1.5">
                           <div
@@ -590,12 +536,9 @@ export function ClinicalReportView({
 
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-xs font-semibold text-ink tabular-nums">
-                          <span className="inline-flex items-center gap-1">
-                            <span>Stage-2 refined posterior</span>
-                            <ArrowRight className="h-3 w-3 text-ink-muted" aria-hidden="true" />
-                          </span>
+                          <span>With your symptoms</span>
                           <span className="font-mono text-primary-text">
-                            {posteriorPct.toFixed(1)}%
+                            {Math.round(posteriorPct)}%
                           </span>
                         </div>
                         <div
@@ -603,7 +546,7 @@ export function ClinicalReportView({
                           aria-valuenow={Math.round(posteriorPct)}
                           aria-valuemin={0}
                           aria-valuemax={100}
-                          aria-label={`${m.display_name} refined posterior probability`}
+                          aria-label={`${m.display_name} match likelihood with your symptoms`}
                           className="clinical-meter-track"
                         >
                           <div
@@ -648,27 +591,27 @@ export function ClinicalReportView({
                 className="no-print clinical-btn clinical-btn-ghost mt-3 px-3 text-xs text-primary-text"
               >
                 {showMinorMatches
-                  ? "Hide low-probability differentials"
-                  : `Show ${lowProbMatches.length} low-probability differential${
-                      lowProbMatches.length > 1 ? "s" : ""
-                    } (<2%)`}
+                  ? "Hide less likely matches"
+                  : `Show ${lowProbMatches.length} less likely match${
+                      lowProbMatches.length > 1 ? "es" : ""
+                    }`}
               </button>
             )}
           </section>
 
           {/* Treatments */}
           <TreatmentSection
-            title="Tier-1 OTC & Supportive Care"
-            subtitle="Safety-checked over-the-counter options tailored to site, barrier, and profile."
+            title="Over-the-Counter & Supportive Care"
+            subtitle="Safety-checked options matched to your skin area, age, and health profile."
             cards={assessment.tier1_otc_care}
             tone="green"
           />
 
           <TreatmentSection
-            title="Tier-2 Dermatologist Discussion Options"
-            subtitle="Prescription therapies to review with a registered dermatologist—never self-prescribe."
+            title="Dermatologist Discussion Options"
+            subtitle="Prescription treatments to review with a doctor—never self-prescribe."
             cards={assessment.tier2_dermatologist_prep}
-            tone="cyan"
+            tone="blue"
           />
 
           {assessment.tier1_otc_care.length === 0 &&
@@ -679,7 +622,7 @@ export function ClinicalReportView({
                   In-Person Dermatologist Evaluation Required
                 </h2>
                 <p className="mt-1 text-[13px] text-ink-secondary">
-                  Treatment options were intentionally withheld by the clinical safety gates.
+                  Self-care recommendations were withheld based on your safety screening.
                 </p>
               </div>
             )}
@@ -705,14 +648,14 @@ export function ClinicalReportView({
           )}
         </div>
 
-        {/* Right Safety Rail: Do-Not-Apply + 12-Gate Safety Matrix */}
+        {/* Right Safety Rail: Do-Not-Apply + Plain-English Safety Checks */}
         <aside className="space-y-6 @4xl:col-span-5 @4xl:sticky @4xl:top-24">
           {/* Do-Not-Apply Precautions */}
           {assessment.do_not_apply_warnings.length > 0 && (
             <section className="clinical-alert clinical-alert-danger rounded-well p-5">
               <h2 className="flex items-center gap-2 text-[15px] font-bold text-danger-soft-fg">
                 <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Do-not-apply precautions</span>
+                <span>What to avoid</span>
               </h2>
               <ul className="mt-3 space-y-2 text-[13px] leading-relaxed text-danger-soft-fg">
                 {assessment.do_not_apply_warnings.map((w, i) => (
@@ -728,70 +671,55 @@ export function ClinicalReportView({
             </section>
           )}
 
-          {/* Visual 12-Gate Safety Matrix + Expandable Audit Accordion */}
+          {/* Plain-English Safety Checks Summary + Expandable Details */}
           <section className="clinical-bento overflow-hidden">
             <div className="p-5 space-y-4">
               <div className="flex items-center gap-3">
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-well border ${
-                    blockedCount > 0
+                    blockedChecks.length > 0
                       ? "border-danger-soft-border bg-danger-soft text-danger-text"
                       : "border-success-soft-border bg-success-soft text-success-text"
                   }`}
                 >
-                  {blockedCount > 0 ? (
+                  {blockedChecks.length > 0 ? (
                     <ShieldAlert className="h-5 w-5" aria-hidden="true" />
                   ) : (
                     <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                   )}
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-[16px] font-bold text-ink">
-                    12-Gate Clinical Safety Matrix
-                  </h2>
+                  <h2 className="text-[16px] font-bold text-ink">Safety Checks</h2>
                   <p className="text-xs text-ink-secondary tabular-nums">
-                    {passedCount} passed · {modifiedCount} warned/modified · {blockedCount} blocked
+                    {passedCount} passed · {cautionChecks.length}{" "}
+                    {cautionChecks.length === 1 ? "caution" : "cautions"} ·{" "}
+                    {blockedChecks.length} blocked
                   </p>
                 </div>
               </div>
 
-              {/* G1-G12 Visual Matrix Grid */}
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {assessment.safety_audit_log.map((g, idx) => {
-                  const isSelected = selectedGateId === g.gate_id;
-                  const isBlocked = g.action === "HARD_STOP" || g.action === "BLOCK";
-                  const isWarn = g.action === "MODIFY" || g.action === "WARN";
-                  return (
-                    <button
+              {/* Plain-English Safety Summary List */}
+              {flaggedChecks.length > 0 ? (
+                <ul className="space-y-2">
+                  {flaggedChecks.map((g, idx) => (
+                    <li
                       key={`${g.gate_id}-${idx}`}
-                      type="button"
-                      aria-pressed={isSelected}
-                      title={`${g.gate_id}: ${g.gate_name} (${g.action})`}
-                      onClick={() => {
-                        setSelectedGateId(isSelected ? null : g.gate_id);
-                        setAuditOpen(true);
-                      }}
-                      className={`flex min-h-11 cursor-pointer flex-col justify-between rounded-input border p-2 text-left transition-[border-color,background-color,transform] duration-[160ms] ease-[var(--ease-out)] ${gateMatrixTone(
-                        g.action
-                      )} ${isSelected ? "ring-2 ring-ring" : ""}`}
+                      className="clinical-well flex items-start justify-between gap-2.5 px-3.5 py-2.5 text-xs"
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-mono text-[11px] font-bold">{g.gate_id}</span>
-                        {isBlocked ? (
-                          <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        ) : isWarn ? (
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        ) : (
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        )}
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="font-semibold text-ink">{g.gate_name}</p>
+                        <p className="text-ink-secondary leading-relaxed">{g.message}</p>
                       </div>
-                      <span className="mt-1 truncate text-[11px] font-medium opacity-90">
-                        {g.gate_name}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                      <SafetyStatusBadge action={g.action} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="clinical-alert clinical-alert-success flex items-center gap-2.5">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>All {passedCount} routine safety checks passed with no restrictions.</span>
+                </div>
+              )}
             </div>
 
             <button
@@ -803,8 +731,8 @@ export function ClinicalReportView({
             >
               <span>
                 {auditOpen
-                  ? "Hide full gate rationale"
-                  : `Inspect all ${assessment.safety_audit_log.length} gate rationales`}
+                  ? "Hide safety check details"
+                  : `View all ${assessment.safety_audit_log.length} safety checks`}
               </span>
               <ChevronDown
                 aria-hidden="true"
@@ -819,27 +747,17 @@ export function ClinicalReportView({
                 id={auditPanelId}
                 className="divide-y divide-line border-t border-line px-5 pb-4"
               >
-                {assessment.safety_audit_log.map((g, idx) => {
-                  const highlighted = selectedGateId === g.gate_id;
-                  return (
-                    <div
-                      key={`${g.gate_id}-${idx}`}
-                      className={`py-3 text-xs ${
-                        highlighted ? "-mx-3 rounded-input bg-primary-soft/60 px-3" : ""
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-ink">
-                          {g.gate_id} · {g.gate_name}
-                        </span>
-                        <GateActionBadge action={g.action} />
-                      </div>
-                      <p className="mt-1 max-w-[72ch] leading-relaxed text-ink-secondary">
-                        {g.message}
-                      </p>
+                {assessment.safety_audit_log.map((g, idx) => (
+                  <div key={`${g.gate_id}-${idx}`} className="py-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-ink">{g.gate_name}</span>
+                      <SafetyStatusBadge action={g.action} />
                     </div>
-                  );
-                })}
+                    <p className="mt-1 max-w-[72ch] leading-relaxed text-ink-secondary">
+                      {g.message}
+                    </p>
+                  </div>
+                ))}
               </div>
             )}
           </section>

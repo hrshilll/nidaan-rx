@@ -5,7 +5,6 @@ import {
   AlertOctagon,
   AlertTriangle,
   BadgeCheck,
-  ChevronDown,
   FileText,
   IndianRupee,
   Loader2,
@@ -14,7 +13,6 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -49,14 +47,12 @@ export function RxScannerView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<RxScanResponse | null>(null);
-  const [ocrOpen, setOcrOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const photoTabRef = useRef<HTMLButtonElement | null>(null);
   const searchTabRef = useRef<HTMLButtonElement | null>(null);
 
   const fileInputId = useId();
   const textareaId = useId();
-  const ocrPanelId = useId();
   const photoTabId = useId();
   const searchTabId = useId();
   const photoPanelId = useId();
@@ -104,7 +100,7 @@ export function RxScannerView() {
       const res = await scanPrescriptionImage(file);
       setResult(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Prescription OCR scan failed.");
+      setError(err instanceof Error ? err.message : "Could not read prescription photo.");
     } finally {
       setLoading(false);
     }
@@ -113,7 +109,7 @@ export function RxScannerView() {
   const handleSearchText = async (overrideQuery?: string) => {
     const q = (overrideQuery ?? queryText).trim();
     if (q.length < 2) {
-      setError("Enter at least one medicine brand or salt name.");
+      setError("Enter at least one medicine or ingredient name.");
       return;
     }
     setError(null);
@@ -137,37 +133,19 @@ export function RxScannerView() {
 
   return (
     <div className="space-y-6">
-      {/* Studio Header Banner */}
+      {/* Clean Apple Header */}
       <section className="clinical-hero-panel p-5 sm:p-6">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h1 className="text-[28px] sm:text-[32px] font-bold leading-[1.2] tracking-[-0.025em] text-ink">
-              Prescription Scanner & Jan Aushadhi Studio
-            </h1>
-            <p className="mt-1.5 max-w-[72ch] text-sm leading-relaxed text-ink-secondary">
-              PaddleOCR + exact-salt PMBJP matching (Gates 1–3) + automated Allergy, Pregnancy & DDI screening against your saved profile.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <span className="clinical-badge clinical-badge-info bg-surface">
-              <ScanLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>PaddleOCR</span>
-            </span>
-            <span className="clinical-badge clinical-badge-success bg-surface">
-              <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>PMBJP Gates 1–3</span>
-            </span>
-            <span className="clinical-badge clinical-badge-neutral bg-surface">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Gate-11 DDI Screen</span>
-            </span>
-          </div>
-        </div>
+        <h1 className="text-[28px] sm:text-[32px] font-bold leading-[1.2] tracking-[-0.025em] text-ink">
+          Prescription Scanner
+        </h1>
+        <p className="mt-1.5 max-w-[72ch] text-sm leading-relaxed text-ink-secondary">
+          Upload a photo or enter medicine names to find affordable Jan Aushadhi generics and check medication interactions.
+        </p>
       </section>
 
       {/* 12-Col Split Studio */}
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left: Upload / Search Studio */}
+        {/* Left: Upload / Search Controls */}
         <section className="clinical-bento p-5 sm:p-6 space-y-5 lg:col-span-5 lg:sticky lg:top-24">
           <div
             role="tablist"
@@ -224,7 +202,7 @@ export function RxScannerView() {
               }`}
             >
               <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Brand / Salt</span>
+              <span>Search Medicine</span>
             </button>
           </div>
 
@@ -293,7 +271,7 @@ export function RxScannerView() {
                     Drop a prescription photo or click to browse
                   </span>
                   <span className="mt-1 text-xs text-ink-secondary">
-                    Supports printed & smartphone prescriptions (JPG, PNG, WebP, HEIC).
+                    Supports printed & smartphone photos (JPG, PNG, WebP, HEIC).
                   </span>
                 </button>
               ) : (
@@ -345,12 +323,12 @@ export function RxScannerView() {
                       {loading ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          <span>Running PaddleOCR...</span>
+                          <span>Reading prescription...</span>
                         </>
                       ) : (
                         <>
                           <ScanLine className="h-4 w-4" aria-hidden="true" />
-                          <span>Extract & Match Generics</span>
+                          <span>Scan & Find Generics</span>
                         </>
                       )}
                     </button>
@@ -367,7 +345,7 @@ export function RxScannerView() {
             >
               <div>
                 <label htmlFor={textareaId} className="block text-xs font-semibold text-ink">
-                  Enter branded medicines or salts (one per line)
+                  Enter medicine or ingredient names (one per line)
                 </label>
                 <textarea
                   id={textareaId}
@@ -380,7 +358,7 @@ export function RxScannerView() {
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-medium text-ink-secondary">Quick sample queries</p>
+                <p className="text-xs font-medium text-ink-secondary">Examples</p>
                 <div className="flex flex-wrap gap-2">
                   {SAMPLE_QUERIES.map((sq, i) => (
                     <button
@@ -409,73 +387,71 @@ export function RxScannerView() {
                 ) : (
                   <Search className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span>{loading ? "Matching..." : "Find Jan Aushadhi Equivalents"}</span>
+                <span>{loading ? "Searching..." : "Find Jan Aushadhi Generics"}</span>
               </button>
             </div>
           )}
         </section>
 
-        {/* Right: Savings Hero + Side-by-Side Comparison Studio */}
+        {/* Right: Savings Hero + Side-by-Side Comparison */}
         <div className="space-y-5 lg:col-span-7">
           {!result ? (
             <section className="clinical-telemetry-rail p-6 sm:p-7 space-y-5">
               <div className="flex items-start gap-3.5">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-well border border-primary-soft-border bg-primary-soft text-primary-text">
-                  <Sparkles className="h-5 w-5" aria-hidden="true" />
+                  <BadgeCheck className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
                   <h2 className="text-[17px] font-bold tracking-[-0.015em] text-ink">
-                    Ready to compare brands vs. Jan Aushadhi generics
+                    Compare branded prescriptions against Jan Aushadhi generics
                   </h2>
                   <p className="mt-1 max-w-[60ch] text-[13px] leading-relaxed text-ink-secondary">
-                    Upload a prescription photo or switch to Brand / Salt search on the left to inspect exact-salt PMBJP equivalents, savings, and clinical safety checks.
+                    Upload a prescription photo or enter medicine names on the left to see generic prices, estimated savings, and interaction warnings.
                   </p>
                 </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="clinical-kpi-card">
-                  <p className="text-xs font-semibold text-ink-secondary">Step 1 · OCR / Parse</p>
-                  <p className="mt-1 text-xs text-ink">
-                    Extracts brand names, salts, strengths, and dosage vehicles.
+                  <p className="text-xs font-semibold text-ink">1. Read Medicines</p>
+                  <p className="mt-1 text-xs text-ink-secondary">
+                    Identifies medicine names, active ingredients, and strengths.
                   </p>
                 </div>
                 <div className="clinical-kpi-card clinical-kpi-card-success">
-                  <p className="text-xs font-semibold text-success-soft-fg">Step 2 · PMBJP Match</p>
-                  <p className="mt-1 text-xs text-ink">
-                    Matches Gates 1–3 exact salt equivalents and calculates MRP savings.
+                  <p className="text-xs font-semibold text-success-soft-fg">2. Compare Prices</p>
+                  <p className="mt-1 text-xs text-ink-secondary">
+                    Finds matching Jan Aushadhi generics and retail savings.
                   </p>
                 </div>
                 <div className="clinical-kpi-card clinical-kpi-card-warning">
-                  <p className="text-xs font-semibold text-warning-text">Step 3 · Safety Audit</p>
-                  <p className="mt-1 text-xs text-ink">
-                    Flags allergies, pregnancy cautions, and Gate-11 drug interactions.
+                  <p className="text-xs font-semibold text-warning-soft-fg">3. Safety Checks</p>
+                  <p className="mt-1 text-xs text-ink-secondary">
+                    Flags allergies, pregnancy cautions, and drug interactions.
                   </p>
                 </div>
               </div>
             </section>
           ) : (
             <div className="space-y-5">
-              {/* Total Prescription Savings Hero */}
+              {/* Estimated Savings Hero */}
               <section className="clinical-hero-panel p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="text-xs font-semibold text-success-soft-fg">
-                      Total Prescription Savings (Jan Aushadhi PMBJP)
-                    </p>
+                    <p className="text-xs font-semibold text-success-soft-fg">Estimated Savings</p>
                     <div className="mt-1.5 flex flex-wrap items-baseline gap-2.5">
                       {result.summary.total_savings_inr != null ? (
                         <>
                           <span className="font-mono text-3xl sm:text-4xl font-bold text-success-text tabular-nums">
-                            ₹{result.summary.total_savings_inr.toFixed(0)}
+                            ₹{result.summary.total_savings_inr.toFixed(0)} saved
                           </span>
                           <span className="clinical-badge clinical-badge-solid-success text-xs tabular-nums">
-                            {Math.round(result.summary.total_savings_pct ?? 0)}% off commercial
+                            Save {Math.round(result.summary.total_savings_pct ?? 0)}%
                           </span>
                         </>
                       ) : (
                         <span className="text-base font-semibold text-ink-secondary">
-                          No PMBJP pricing differential calculated
+                          No generic price comparison available
                         </span>
                       )}
                     </div>
@@ -484,13 +460,13 @@ export function RxScannerView() {
                   {commercialTotal != null && pmbjpTotal != null && (
                     <div className="flex items-center gap-4 text-xs tabular-nums">
                       <div>
-                        <p className="text-ink-muted">Commercial total</p>
+                        <p className="text-ink-muted">Retail price</p>
                         <p className="font-mono text-sm font-semibold text-ink-secondary line-through">
                           ₹{commercialTotal.toFixed(0)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-success-soft-fg">PMBJP total</p>
+                        <p className="text-success-soft-fg">Jan Aushadhi</p>
                         <p className="font-mono text-sm font-bold text-success-text">
                           ₹{pmbjpTotal.toFixed(0)}
                         </p>
@@ -500,19 +476,11 @@ export function RxScannerView() {
                 </div>
 
                 {pmbjpCostRatio != null && (
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-[11px] text-ink-secondary tabular-nums">
-                      <span>Jan Aushadhi cost vs. commercial baseline</span>
-                      <span className="font-mono font-semibold text-success-text">
-                        {Math.round(pmbjpCostRatio)}% of retail price
-                      </span>
-                    </div>
-                    <div className="clinical-meter-track">
-                      <div
-                        className="clinical-meter-fill clinical-meter-fill-success"
-                        style={{ width: `${pmbjpCostRatio}%` }}
-                      />
-                    </div>
+                  <div className="clinical-meter-track">
+                    <div
+                      className="clinical-meter-fill clinical-meter-fill-success"
+                      style={{ width: `${pmbjpCostRatio}%` }}
+                    />
                   </div>
                 )}
               </section>
@@ -520,14 +488,16 @@ export function RxScannerView() {
               {/* 3-Tile KPI Strip */}
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="clinical-kpi-card">
-                  <p className="text-xs font-semibold text-ink-secondary">Medicines Resolved</p>
+                  <p className="text-xs font-semibold text-ink-secondary">Medicines Found</p>
                   <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
                     {result.summary.detected_medicines}
                   </p>
                 </div>
 
                 <div className="clinical-kpi-card clinical-kpi-card-success">
-                  <p className="text-xs font-semibold text-success-soft-fg">PMBJP Matched</p>
+                  <p className="text-xs font-semibold text-success-soft-fg">
+                    Jan Aushadhi Matches
+                  </p>
                   <p className="mt-1 font-mono text-2xl font-bold text-success-text tabular-nums">
                     {result.summary.pmbjp_matched_medicines}
                     <span className="ml-1.5 font-sans text-xs font-medium text-ink-secondary">
@@ -543,8 +513,8 @@ export function RxScannerView() {
                       : "clinical-kpi-card-success"
                   }`}
                 >
-                  <p className="text-xs font-semibold text-ink-secondary">Patient Safety Flags</p>
-                  <p className="mt-1 flex flex-wrap items-baseline gap-2 font-mono text-2xl font-bold tabular-nums">
+                  <p className="text-xs font-semibold text-ink-secondary">Safety Warnings</p>
+                  <p className="mt-1 flex items-center gap-1.5 font-mono text-2xl font-bold tabular-nums">
                     <span
                       className={`inline-flex items-center gap-1.5 ${
                         result.summary.safety_alert_count > 0
@@ -559,14 +529,11 @@ export function RxScannerView() {
                       )}
                       {result.summary.safety_alert_count}
                     </span>
-                    <span className="text-xs font-normal text-ink-muted">
-                      · {result.latency_ms.toFixed(0)} ms
-                    </span>
                   </p>
                 </div>
               </div>
 
-              {/* Cross-Prescription DDI Banner */}
+              {/* Cross-Prescription Medication Interactions */}
               {result.cross_rx_ddi_alerts.length > 0 && (
                 <div role="alert" className="clinical-alert-hardstop">
                   <div className="flex items-start gap-3.5">
@@ -575,7 +542,7 @@ export function RxScannerView() {
                     </div>
                     <div className="min-w-0 space-y-1.5">
                       <h2 className="text-[15px] font-bold text-danger-soft-fg">
-                        Cross-Prescription Drug Interaction Detected (Gate 11)
+                        Medication Interactions
                       </h2>
                       {result.cross_rx_ddi_alerts.map((al, i) => (
                         <p key={i} className="text-[13px] leading-relaxed text-danger-soft-fg">
@@ -587,7 +554,7 @@ export function RxScannerView() {
                 </div>
               )}
 
-              {/* Hard-Negative / Empty State */}
+              {/* Empty State */}
               {!result.is_prescription && (
                 <div className="clinical-bento p-8 text-center">
                   <ShieldCheck
@@ -595,15 +562,15 @@ export function RxScannerView() {
                     aria-hidden="true"
                   />
                   <h2 className="mt-2.5 text-base font-bold text-ink">
-                    No Prescription Medicines Detected
+                    No Prescription Medicines Found
                   </h2>
                   <p className="mx-auto mt-1 max-w-[54ch] text-xs leading-relaxed text-ink-secondary">
-                    Hard-negative guard prevented hallucinated drug matches. Try a sharper, well-lit photo or use the Brand / Salt search tab.
+                    Try a sharper, well-lit photo or enter medicine names directly using Search Medicine.
                   </p>
                 </div>
               )}
 
-              {/* Side-by-Side Brand vs Jan Aushadhi Match Cards */}
+              {/* Side-by-Side Prescribed vs Jan Aushadhi Match Cards */}
               {result.items.map((item, idx) => (
                 <section
                   key={`${item.matched_name}-${idx}`}
@@ -633,17 +600,14 @@ export function RxScannerView() {
                               aria-hidden="true"
                             />
                           )}
-                          <span>
-                            <strong className="font-bold">[{al.gate_id}] </strong>
-                            {al.message}
-                          </span>
+                          <span>{al.message}</span>
                         </div>
                       ))}
                     </div>
                   )}
 
                   <div className="grid gap-4 md:grid-cols-12">
-                    {/* Brand / Prescribed Side */}
+                    {/* Prescribed Side */}
                     <div className="clinical-well p-4 flex flex-col justify-between gap-3 md:col-span-5">
                       <div className="space-y-2.5">
                         <div className="flex items-start gap-2.5">
@@ -652,7 +616,7 @@ export function RxScannerView() {
                           </div>
                           <div className="min-w-0">
                             <p className="text-[11px] font-semibold text-ink-muted">
-                              Prescribed / Matched Brand
+                              Prescribed Medicine
                             </p>
                             <h2 className="text-[15px] font-bold text-ink break-words">
                               {item.matched_name}
@@ -660,16 +624,7 @@ export function RxScannerView() {
                           </div>
                         </div>
 
-                        <p className="text-xs text-ink-secondary">
-                          Detected:{" "}
-                          <span className="font-mono text-ink break-all">{item.ocr_line}</span>
-                          {" · "}
-                          {item.vehicle}
-                          {" · "}
-                          <span className="tabular-nums">
-                            {(item.match_confidence * 100).toFixed(0)}% match
-                          </span>
-                        </p>
+                        <p className="text-xs text-ink-secondary">{item.vehicle}</p>
 
                         <div className="flex flex-wrap gap-1.5">
                           {item.salts.map((s, i) => (
@@ -686,7 +641,7 @@ export function RxScannerView() {
                       {item.commercial_price_inr != null && (
                         <div className="flex items-center justify-between border-t border-line pt-2.5">
                           <span className="text-xs font-medium text-ink-secondary">
-                            Commercial Avg
+                            Retail Price
                           </span>
                           <span className="font-mono text-sm font-bold text-ink tabular-nums">
                             ₹{item.commercial_price_inr.toFixed(0)}
@@ -695,13 +650,13 @@ export function RxScannerView() {
                       )}
                     </div>
 
-                    {/* Jan Aushadhi Equivalent Side */}
+                    {/* Jan Aushadhi Alternatives Side */}
                     <div className="md:col-span-7">
                       {item.pmbjp_matches.length > 0 ? (
                         <div className="h-full rounded-well border border-success-soft-border bg-success-soft p-4">
                           <div className="mb-3 flex items-center gap-1.5 text-xs font-bold text-success-soft-fg">
                             <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <span>Verified Jan Aushadhi (PMBJP) equivalents</span>
+                            <span>Jan Aushadhi Alternatives</span>
                           </div>
                           <div className="space-y-2.5">
                             {item.pmbjp_matches.map((m, mi) => (
@@ -724,11 +679,6 @@ export function RxScannerView() {
                                   {m.equivalence_status}
                                 </p>
                                 <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-ink-secondary">
-                                  {m.generic_code && (
-                                    <span className="font-mono text-[11px] text-ink-muted">
-                                      #{m.generic_code}
-                                    </span>
-                                  )}
                                   <span>{m.vehicle}</span>
                                   {m.commercial_ref_inr != null && (
                                     <span className="font-mono text-ink-muted line-through tabular-nums">
@@ -747,49 +697,13 @@ export function RxScannerView() {
                         </div>
                       ) : (
                         <div className="clinical-well flex h-full items-center px-4 py-4 text-xs text-ink-secondary">
-                          No exact-salt Jan Aushadhi (PMBJP) generic SKU matched Gates 1–3 for this formulation.
+                          No matching Jan Aushadhi generic found for this medicine.
                         </div>
                       )}
                     </div>
                   </div>
                 </section>
               ))}
-
-              {/* Raw OCR Disclosure */}
-              {result.raw_ocr_lines.length > 0 && (
-                <section className="clinical-bento overflow-hidden">
-                  <button
-                    type="button"
-                    aria-expanded={ocrOpen}
-                    aria-controls={ocrPanelId}
-                    onClick={() => setOcrOpen(!ocrOpen)}
-                    className="flex min-h-12 w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left text-xs font-bold text-ink transition-[background-color] duration-[160ms] ease-[var(--ease-out)] hover:bg-surface-subtle"
-                  >
-                    <span>Raw OCR Lines ({result.raw_ocr_lines.length})</span>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className={`h-4 w-4 shrink-0 text-ink-muted transition-transform duration-[220ms] ease-[var(--ease-out)] ${
-                        ocrOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  {ocrOpen && (
-                    <div
-                      id={ocrPanelId}
-                      className="divide-y divide-line border-t border-line px-5 py-2 font-mono text-xs text-ink-secondary"
-                    >
-                      {result.raw_ocr_lines.map((ln, i) => (
-                        <div key={i} className="flex items-center justify-between gap-3 py-2">
-                          <span className="min-w-0 break-words">{ln.text}</span>
-                          <span className="shrink-0 font-semibold text-primary-text tabular-nums">
-                            {(ln.confidence * 100).toFixed(0)}%
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              )}
             </div>
           )}
         </div>

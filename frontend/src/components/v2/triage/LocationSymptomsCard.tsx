@@ -46,35 +46,35 @@ function getSiteRuleNotice(site: AnatomicalSite): {
   if (site === "eyelids" || site === "lips_mucosa") {
     return {
       tone: "danger",
-      title: `Gate 10 Ultra-Delicate Guard (${label})`,
-      body: "Blocks all topical steroids and non-ophthalmic creams/gels to protect ocular and mucosal tissue.",
+      title: `Delicate skin protection (${label})`,
+      body: "Avoids steroid creams and irritating gels around the eyes and lips.",
     };
   }
   if (site === "face" || site === "groin" || site === "underarms") {
     const foldText =
       site === "groin" || site === "underarms"
-        ? " and blocks harsh irritants in occluded skin folds"
+        ? " and irritating ingredients in covered skin folds"
         : "";
     return {
       tone: "warning",
-      title: `Gate 10 Delicate-Skin Guard (${label})`,
-      body: `Blocks moderate, potent, and super-potent steroids${foldText} to prevent skin thinning.`,
+      title: `Delicate skin protection (${label})`,
+      body: `Avoids strong steroid creams${foldText} to protect sensitive skin.`,
     };
   }
   if (site === "scalp" || site === "beard") {
     return {
       tone: "info",
-      title: `Gate 10 Hair-Bearing Vehicle Rule (${label})`,
-      body: "Filters recommendations to hair-compatible vehicles (shampoo, lotion, foam, gel, or solution).",
+      title: `Hair-area formulation (${label})`,
+      body: "Uses shampoos, lotions, foams, or light solutions suited for hair-bearing skin.",
     };
   }
   return {
     tone: "neutral",
-    title: `Gate 10 Site Clearance (${label})`,
+    title: `Area confirmed (${label})`,
     body:
       site === "generalized"
-        ? "Widespread involvement flagged — topical potency ceilings and systemic dermatology escalation checked."
-        : "Standard site potency and formulation safety rules apply for this body region.",
+        ? "Checks options appropriate when multiple body areas are affected."
+        : "Standard topical care options apply for this area.",
   };
 }
 
@@ -111,10 +111,10 @@ export function LocationSymptomsCard({
           </div>
           <div>
             <h2 id={headingId} className="text-[17px] font-bold tracking-tight text-ink">
-              Anatomical Site & Symptoms
+              Body Area & Symptoms
             </h2>
             <p className="mt-0.5 text-[13px] text-ink-secondary">
-              Tap the body map or a grouped zone to arm Gate-10 steroid potency & vehicle safeguards.
+              Tap the body map or choose an area so care guidance fits that skin region.
             </p>
           </div>
         </div>

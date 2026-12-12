@@ -241,8 +241,8 @@ export function ProfileSettingsView({
       firstSummary ??= "Please select your biological sex.";
     }
     if (draft.monk_skin_tone === null || draft.fitzpatrick_tone === null) {
-      nextErrors.skin_tone = "Please select your Monk Skin Tone and Fitzpatrick reaction.";
-      firstSummary ??= "Please select your Monk Skin Tone and sun reaction (Fitzpatrick type).";
+      nextErrors.skin_tone = "Please select your skin tone and sun reaction.";
+      firstSummary ??= "Please select your skin tone and sun reaction.";
     }
     if (!draft.sleep_hours.trim() || Number.isNaN(sleepNum) || sleepNum < 1 || sleepNum > 24) {
       nextErrors.sleep_hours = "Enter sleep hours between 1 and 24.";
@@ -314,7 +314,7 @@ export function ProfileSettingsView({
         })
       : null;
 
-  // Live telemetry calculations for the right-hand Safety Vault Preview rail
+  // Live baseline summary state for the Active Safety Profile rail
   const parsedAge = draft.age.trim() ? Number(draft.age) : NaN;
   const ageReady = Number.isInteger(parsedAge) && parsedAge >= 1 && parsedAge <= 120;
   const parsedWeight = draft.weight_kg.trim() ? Number(draft.weight_kg) : NaN;
@@ -326,16 +326,14 @@ export function ProfileSettingsView({
   const toneReady = draft.monk_skin_tone !== null && draft.fitzpatrick_tone !== null;
   const habitsReady = sleepReady && draft.sleep_pattern !== null && draft.stress_level !== null;
 
-  const readinessChecks = [
-    ageReady,
-    weightReady,
+  const sectionChecks = [
+    ageReady && weightReady,
     sexReady,
     toneReady,
-    sleepReady,
-    draft.sleep_pattern !== null && draft.stress_level !== null,
+    habitsReady,
   ];
-  const readyCount = readinessChecks.filter(Boolean).length;
-  const readinessPct = Math.round((readyCount / readinessChecks.length) * 100);
+  const readySections = sectionChecks.filter(Boolean).length;
+  const barWidthPct = Math.max(Math.round((readySections / sectionChecks.length) * 100), 8);
 
   const selectedSwatch = draft.monk_skin_tone
     ? MONK_SWATCHES.find((sw) => sw.tone === draft.monk_skin_tone) ?? null
@@ -348,6 +346,7 @@ export function ProfileSettingsView({
   const activeCount = draft.current_routine_actives.length;
   const oralMedCount = draft.ongoing_oral_meds.length;
   const systemicCount = draft.systemic_conditions.length;
+  const conflictItemsCount = allergyCount + oralMedCount + activeCount;
 
   return (
     <div className="clinical-studio-container space-y-6">
@@ -362,7 +361,7 @@ export function ProfileSettingsView({
               Step 2 of 2 · Complete your baseline health profile
             </p>
             <p className="mt-0.5 text-xs leading-relaxed">
-              Welcome, {user.full_name.split(" ")[0]}! Enter your own age, weight, skin tone, and health details once so Nidaan-Rx can calibrate every skin assessment and 12-gate safety check accurately.
+              Welcome, {user.full_name.split(" ")[0]}! Enter your age, weight, skin tone, and health details once so Nidaan-Rx can personalize every skin assessment and safety check accurately.
             </p>
           </div>
         </div>
@@ -386,7 +385,7 @@ export function ProfileSettingsView({
                 {formattedWeightDate && (
                   <span className="clinical-badge clinical-badge-info">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Weight verified {formattedWeightDate}</span>
+                    <span>Weight updated {formattedWeightDate}</span>
                   </span>
                 )}
               </div>
@@ -397,7 +396,7 @@ export function ProfileSettingsView({
               <p className="mt-0.5 text-xs text-ink-muted">
                 {isOnboarding
                   ? "Required once after sign up — no preset values are filled in."
-                  : "Saved once to your private vault and auto-filled into every new skin assessment."}
+                  : "Saved once and automatically applied to every new skin assessment."}
               </p>
             </div>
           </div>
@@ -405,14 +404,14 @@ export function ProfileSettingsView({
           <div className="flex flex-wrap items-center gap-2.5">
             <span
               className={`clinical-badge tabular-nums ${
-                readyCount === readinessChecks.length
+                readySections === sectionChecks.length
                   ? "clinical-badge-success"
                   : "clinical-badge-warning"
               }`}
             >
-              {readyCount === readinessChecks.length
-                ? "Vault Calibrated (6/6)"
-                : `Setup ${readyCount}/6`}
+              {readySections === sectionChecks.length
+                ? "Baseline Complete"
+                : `${readySections} of ${sectionChecks.length} completed`}
             </span>
             <button
               type="button"
@@ -447,7 +446,7 @@ export function ProfileSettingsView({
                   Identity & Vitals
                 </h2>
                 <p className="text-xs text-ink-secondary">
-                  Powers pediatric dosing checks, pregnancy safeguards, and trigger filtering.
+                  Used for weight-based dosing checks and age-appropriate care.
                 </p>
               </div>
             </div>
@@ -564,7 +563,7 @@ export function ProfileSettingsView({
                       : "text-ink-muted"
                   }`}
                 >
-                  {fieldErrors.biological_sex ?? "Calibrates hormonal & reproductive gates"}
+                  {fieldErrors.biological_sex ?? "Includes pregnancy & nursing safeguards"}
                 </p>
               </fieldset>
             </div>
@@ -574,14 +573,14 @@ export function ProfileSettingsView({
                 <ProfileSwitch
                   id="profile-pregnant"
                   label="Currently pregnant"
-                  description="Blocks retinoids and teratogenic treatments in Gate 6."
+                  description="Avoids retinoids and treatments unsafe during pregnancy."
                   checked={draft.is_pregnant}
                   onChange={(is_pregnant) => patch({ is_pregnant })}
                 />
                 <ProfileSwitch
                   id="profile-lactating"
                   label="Currently breastfeeding"
-                  description="Filters systemic or topical agents unsuitable during lactation."
+                  description="Filters medicines that should be avoided while nursing."
                   checked={draft.is_lactating}
                   onChange={(is_lactating) => patch({ is_lactating })}
                 />
@@ -621,14 +620,14 @@ export function ProfileSettingsView({
                   Clinical Safety Flags
                 </h2>
                 <p className="text-xs text-ink-secondary">
-                  Optional — screened across all 12 safety gates for drug allergies, oral interactions, and active stacking.
+                  Optional — automatically screens for drug allergies, medicine interactions, and active skincare ingredients.
                 </p>
               </div>
             </div>
 
             <TagChipField
               label="Drug Allergies"
-              hint="Blocks matching salts and cross-reactive drug classes."
+              hint="Blocks matching medicines and related drug classes."
               values={draft.drug_allergies}
               presets={[]}
               placeholder="Type allergy & press Enter (leave blank if none)"
@@ -636,7 +635,7 @@ export function ProfileSettingsView({
             />
             <TagChipField
               label="Ongoing Oral Medicines"
-              hint="Screened for drug-drug interactions."
+              hint="Checked for medicine-to-medicine interactions."
               values={draft.ongoing_oral_meds}
               presets={[]}
               placeholder="Type oral medicine & press Enter (leave blank if none)"
@@ -652,7 +651,7 @@ export function ProfileSettingsView({
             />
             <TagChipField
               label="Current Skincare Actives"
-              hint="Prevents duplicate actives or harsh barrier stacking."
+              hint="Prevents duplicate actives or harsh barrier irritation."
               values={draft.current_routine_actives}
               presets={[]}
               placeholder="Type active ingredient & press Enter (leave blank if none)"
@@ -677,7 +676,7 @@ export function ProfileSettingsView({
                   Environment & Habits
                 </h2>
                 <p className="text-xs text-ink-secondary">
-                  Calibrates trigger priors for barrier recovery, sleep schedule, stress, and local water or climate.
+                  Helps account for sleep schedule, stress, and local climate or water.
                 </p>
               </div>
             </div>
@@ -820,7 +819,7 @@ export function ProfileSettingsView({
           </section>
         </div>
 
-        {/* Right: Sticky Live Safety Vault Preview Rail */}
+        {/* Right: Sticky Active Safety Profile Rail */}
         <aside
           aria-labelledby="safety-vault-preview-heading"
           className="clinical-telemetry-rail space-y-4 p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-4"
@@ -831,41 +830,43 @@ export function ProfileSettingsView({
                 id="safety-vault-preview-heading"
                 className="font-heading text-[17px] font-bold leading-[1.3] tracking-[-0.015em] text-ink"
               >
-                Live Safety Vault Preview
+                Active Safety Profile
               </h2>
               <p className="mt-0.5 text-xs text-ink-secondary">
-                Deterministic gates armed from your baseline
+                Protections active for your assessments
               </p>
             </div>
             <span
               className={`clinical-badge tabular-nums ${
-                readyCount === readinessChecks.length
+                readySections === sectionChecks.length
                   ? "clinical-badge-success"
                   : "clinical-badge-info"
               }`}
             >
-              {readinessPct}% Ready
+              {readySections === sectionChecks.length
+                ? "Baseline Complete"
+                : `${readySections} of ${sectionChecks.length}`}
             </span>
           </div>
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-ink-secondary">Baseline fields calibrated</span>
+              <span className="text-ink-secondary">Profile setup progress</span>
               <span className="font-mono font-semibold text-ink tabular-nums">
-                {readyCount}/{readinessChecks.length}
+                {readySections} of {sectionChecks.length} completed
               </span>
             </div>
             <div className="clinical-meter-track">
               <div
                 className={`clinical-meter-fill ${
-                  readyCount === readinessChecks.length ? "clinical-meter-fill-success" : ""
+                  readySections === sectionChecks.length ? "clinical-meter-fill-success" : ""
                 }`}
-                style={{ width: `${Math.max(readinessPct, 8)}%` }}
+                style={{ width: `${barWidthPct}%` }}
               />
             </div>
           </div>
 
-          {/* Real-Time Baseline KPI Strip */}
+          {/* Clean Baseline Summary Tiles */}
           <div className="grid grid-cols-2 gap-2.5">
             <div
               className={`clinical-kpi-card ${
@@ -874,14 +875,14 @@ export function ProfileSettingsView({
             >
               <p className="text-xs font-medium text-ink-muted">Dosing Weight</p>
               <p className="mt-1 font-mono text-base font-bold text-ink tabular-nums">
-                {weightReady ? `${parsedWeight} kg` : "Pending"}
+                {weightReady ? `${parsedWeight} kg` : "Not set"}
               </p>
               <p className="mt-0.5 text-xs text-ink-secondary">
                 {pediatricRuleActive
-                  ? "Pediatric rule (<18)"
+                  ? "Pediatric limits"
                   : ageReady
-                  ? "Adult ceiling active"
-                  : "Set age & weight"}
+                  ? "Adult dosing range"
+                  : "Add age & weight"}
               </p>
             </div>
 
@@ -900,123 +901,115 @@ export function ProfileSettingsView({
                   />
                 )}
                 <p className="truncate font-mono text-base font-bold text-ink tabular-nums">
-                  {toneReady ? `Monk ${draft.monk_skin_tone}` : "Pending"}
+                  {toneReady ? `Tone ${draft.monk_skin_tone}` : "Not set"}
                 </p>
               </div>
               <p className="mt-0.5 text-xs text-ink-secondary">
                 {toneReady
-                  ? `Fitzpatrick ${FITZ_ROMAN[draft.fitzpatrick_tone ?? 4]}`
-                  : "Select swatch & sun"}
+                  ? `Sun Type ${FITZ_ROMAN[draft.fitzpatrick_tone ?? 4]}`
+                  : "Choose skin tone"}
               </p>
             </div>
           </div>
 
-          {/* Live Armed Safety Gates */}
+          {/* Plain-Language Protections Summary */}
           <div className="space-y-2">
             <p className="text-xs font-semibold text-ink-secondary">
-              Active 12-Gate Guardrails
+              Active Safeguards
             </p>
 
-            <div className="clinical-bento space-y-2.5 p-3.5">
+            <div className="clinical-well space-y-1.5 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-ink">
-                  G6 · Reproductive & Systemic
+                  Pregnancy & nursing precautions
                 </span>
                 <span
                   className={`clinical-badge ${
                     reproductiveGuardActive
                       ? "clinical-badge-warning"
-                      : systemicCount > 0 || pediatricRuleActive
+                      : systemicCount > 0
                       ? "clinical-badge-info"
                       : "clinical-badge-neutral"
                   }`}
                 >
                   {reproductiveGuardActive
                     ? draft.is_pregnant && draft.is_lactating
-                      ? "Preg + Lactating"
+                      ? "Both Active"
                       : draft.is_pregnant
-                      ? "Pregnancy Guard"
-                      : "Lactation Guard"
+                      ? "Pregnant"
+                      : "Nursing"
                     : systemicCount > 0
                     ? `${systemicCount} condition${systemicCount === 1 ? "" : "s"}`
-                    : pediatricRuleActive
-                    ? "Pediatric Age"
-                    : "Baseline"}
+                    : "Ready"}
                 </span>
               </div>
               <p className="text-xs leading-snug text-ink-muted">
                 {reproductiveGuardActive
-                  ? "Blocks oral/topical retinoids and contraindicated systemic agents."
+                  ? "Screens out retinoids and treatments unsafe during pregnancy or nursing."
                   : systemicCount > 0
-                  ? `Contraindication screening active for ${draft.systemic_conditions.slice(0, 2).join(", ")}.`
-                  : "Monitors age, pregnancy/lactation, and systemic contraindications."}
+                  ? `Checking care options against ${draft.systemic_conditions.slice(0, 2).join(", ")}.`
+                  : "Applies pregnancy, nursing, and health condition precautions automatically."}
               </p>
             </div>
 
-            <div className="clinical-bento space-y-2.5 p-3.5">
+            <div className="clinical-well space-y-1.5 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-ink">
-                  G7 · Allergy & Active Block
+                  Weight-based dosing
+                </span>
+                <span
+                  className={`clinical-badge tabular-nums ${
+                    weightReady ? "clinical-badge-success" : "clinical-badge-neutral"
+                  }`}
+                >
+                  {weightReady ? `${parsedWeight} kg` : "Needed"}
+                </span>
+              </div>
+              <p className="text-xs leading-snug text-ink-muted">
+                {weightReady
+                  ? pediatricRuleActive
+                    ? `Applies pediatric age and ${parsedWeight} kg dosing limits.`
+                    : `Applies safe adult dosing limits for ${parsedWeight} kg.`
+                  : "Add your weight to enable personalized dosing checks."}
+              </p>
+            </div>
+
+            <div className="clinical-well space-y-1.5 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-ink">
+                  Medication interaction checks
                 </span>
                 <span
                   className={`clinical-badge tabular-nums ${
                     allergyCount > 0
                       ? "clinical-badge-danger"
-                      : activeCount > 0
+                      : conflictItemsCount > 0
                       ? "clinical-badge-warning"
                       : "clinical-badge-success"
                   }`}
                 >
-                  {allergyCount > 0
-                    ? `${allergyCount} Allerg${allergyCount === 1 ? "y" : "ies"}`
-                    : activeCount > 0
-                    ? `${activeCount} Active${activeCount === 1 ? "" : "s"}`
+                  {conflictItemsCount > 0
+                    ? `${conflictItemsCount} Listed`
                     : "No Conflicts"}
                 </span>
               </div>
               <p className="text-xs leading-snug text-ink-muted">
-                {allergyCount > 0
-                  ? `Excludes matching & cross-reactive salts (${draft.drug_allergies.slice(0, 2).join(", ")}).`
+                {allergyCount > 0 || oralMedCount > 0
+                  ? `Screening ${allergyCount} allerg${allergyCount === 1 ? "y" : "ies"} and ${oralMedCount} oral medicine${oralMedCount === 1 ? "" : "s"}${
+                      activeCount > 0
+                        ? `, plus ${activeCount} skincare active${activeCount === 1 ? "" : "s"}`
+                        : ""
+                    }.`
                   : activeCount > 0
-                  ? `Prevents duplicate stacking with ${draft.current_routine_actives.slice(0, 2).join(", ")}.`
-                  : "Add known drug allergies or actives to enable automatic salt blocking."}
+                  ? `Checking ${activeCount} current skincare active${activeCount === 1 ? "" : "s"} to avoid irritation.`
+                  : "Add any allergies, oral medicines, or actives to check for conflicts."}
               </p>
             </div>
 
-            <div className="clinical-bento space-y-2.5 p-3.5">
+            <div className="clinical-well space-y-1.5 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-ink">
-                  G9 · Weight Ceiling & G11 · DDI
-                </span>
-                <span
-                  className={`clinical-badge tabular-nums ${
-                    oralMedCount > 0
-                      ? "clinical-badge-warning"
-                      : weightReady
-                      ? "clinical-badge-success"
-                      : "clinical-badge-neutral"
-                  }`}
-                >
-                  {oralMedCount > 0
-                    ? `${oralMedCount} Oral Med${oralMedCount === 1 ? "" : "s"}`
-                    : weightReady
-                    ? "Weight Calibrated"
-                    : "Awaiting Weight"}
-                </span>
-              </div>
-              <p className="text-xs leading-snug text-ink-muted">
-                {oralMedCount > 0
-                  ? `DDI screening active against ${draft.ongoing_oral_meds.slice(0, 2).join(", ")}.`
-                  : weightReady
-                  ? `mg/kg daily ceiling checked at ${parsedWeight} kg.`
-                  : "Enter weight and oral meds to arm dosing ceilings and DDI checks."}
-              </p>
-            </div>
-
-            <div className="clinical-bento space-y-2 p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-ink">
-                  G12 · UV & Barrier Priors
+                  Skin tone calibration
                 </span>
                 <span
                   className={`clinical-badge ${
@@ -1025,15 +1018,17 @@ export function ProfileSettingsView({
                       : "clinical-badge-neutral"
                   }`}
                 >
-                  {toneReady
-                    ? `Fitz ${FITZ_ROMAN[draft.fitzpatrick_tone ?? 4]}`
-                    : "Pending"}
+                  {toneReady ? `Tone ${draft.monk_skin_tone}` : "Needed"}
                 </span>
               </div>
               <p className="text-xs leading-snug text-ink-muted">
-                {draft.climate_tags.length > 0
-                  ? `${draft.climate_tags.length} climate factor${draft.climate_tags.length === 1 ? "" : "s"} + ${sleepReady ? `${parsedSleep}h sleep` : "sleep"} prior armed.`
-                  : "Combines phototype, sleep, stress, and local climate for Bayesian triggers."}
+                {toneReady
+                  ? `Calibrated for Monk tone ${draft.monk_skin_tone}${
+                      draft.climate_tags.length > 0
+                        ? ` with ${draft.climate_tags.length} climate factor${draft.climate_tags.length === 1 ? "" : "s"}`
+                        : ""
+                    }.`
+                  : "Select your skin tone and sun reaction for accurate visual care."}
               </p>
             </div>
           </div>
@@ -1044,7 +1039,7 @@ export function ProfileSettingsView({
               type="button"
               disabled={saving}
               onClick={handleSave}
-              className="clinical-btn clinical-btn-cta w-full"
+              className="clinical-btn clinical-btn-primary w-full"
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -1089,7 +1084,7 @@ export function ProfileSettingsView({
                   </span>
                 </div>
               ) : (
-                <div className="clinical-bento flex min-h-[52px] items-center px-3.5 py-2.5 text-xs text-ink-muted">
+                <div className="clinical-well flex min-h-[52px] items-center px-3.5 py-2.5 text-xs text-ink-muted">
                   Changes save to your account and auto-fill every future skin assessment.
                 </div>
               )}

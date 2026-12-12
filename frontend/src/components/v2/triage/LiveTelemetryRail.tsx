@@ -56,54 +56,58 @@ export function LiveTelemetryRail({
 
   const checklist = [
     {
-      label: hasPhoto ? `${photoCount} lesion view${photoCount > 1 ? "s" : ""} staged` : "Close-up photo needed",
+      label: hasPhoto
+        ? `${photoCount} photo${photoCount > 1 ? "s" : ""} added`
+        : "Add a close-up photo",
       done: hasPhoto,
     },
     {
-      label: `Site: ${siteLabel}`,
+      label: `Area: ${siteLabel}`,
       done: hasSite,
     },
     {
-      label: activeRedFlags > 0 ? `Red flags: ${activeRedFlags} flagged` : "Red flags screened (0 active)",
+      label:
+        activeRedFlags > 0
+          ? `${activeRedFlags} urgent sign${activeRedFlags > 1 ? "s" : ""} noted`
+          : "Urgent symptom check complete",
       done: redFlagsScreened,
       warning: activeRedFlags > 0,
     },
     {
-      label: `Profile calibrated (Monk ${profile.monk_skin_tone})`,
+      label: `Skin tone set (Tone ${profile.monk_skin_tone})`,
       done: profileCalibrated,
     },
   ];
 
   const completedCount = checklist.filter((c) => c.done).length;
-  const readinessPct = Math.round((completedCount / checklist.length) * 100);
   const ringRadius = 24;
   const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - readinessPct / 100);
+  const ringOffset = ringCircumference * (1 - completedCount / checklist.length);
 
-  const siteGuardrail = (() => {
+  const siteProtection = (() => {
     const s = caseCtx.anatomical_site;
     if (ULTRA_DELICATE_SITES.has(s)) {
       return {
         tone: "danger" as const,
-        label: `Gate 10 · ${siteLabel}: Blocks all steroids & non-ophthalmic creams.`,
+        label: `Delicate skin protection (${siteLabel}): Avoids steroids and harsh creams.`,
       };
     }
     if (DELICATE_SITES.has(s)) {
-      const foldNote = s === "groin" || s === "underarms" ? " + occluded irritants" : "";
+      const foldNote = s === "groin" || s === "underarms" ? " and fold irritants" : "";
       return {
         tone: "warning" as const,
-        label: `Gate 10 · ${siteLabel}: Blocks potent steroids${foldNote}.`,
+        label: `Delicate skin protection (${siteLabel}): Avoids strong steroids${foldNote}.`,
       };
     }
     if (HAIR_SITES.has(s)) {
       return {
         tone: "info" as const,
-        label: `Gate 10 · ${siteLabel}: Enforces shampoo, lotion, foam, gel, or solution.`,
+        label: `Hair-area care (${siteLabel}): Uses shampoos, lotions, foams, or solutions.`,
       };
     }
     return {
       tone: "success" as const,
-      label: `Gate 10 · ${siteLabel}: Standard formulation & potency clearance active.`,
+      label: `Area protection (${siteLabel}): Standard care options active.`,
     };
   })();
 
@@ -114,7 +118,7 @@ export function LiveTelemetryRail({
 
   return (
     <div className="clinical-telemetry-rail space-y-5 p-5">
-      {/* Readiness Progress Ring + Checklist */}
+      {/* Readiness Ring + Checklist */}
       <div className="flex items-center gap-4 border-b border-line pb-4">
         <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
           <svg viewBox="0 0 60 60" className="h-16 w-16 -rotate-90" aria-hidden="true">
@@ -140,7 +144,7 @@ export function LiveTelemetryRail({
             />
           </svg>
           <span className="absolute font-mono text-xs font-bold text-ink tabular-nums">
-            {readinessPct}%
+            {completedCount}/{checklist.length}
           </span>
         </div>
 
@@ -148,20 +152,20 @@ export function LiveTelemetryRail({
           <div className="flex items-center gap-1.5">
             <Activity className="h-4 w-4 text-primary-text" aria-hidden="true" />
             <h2 className="text-[15px] font-bold tracking-tight text-ink">
-              Live Case Telemetry
+              Assessment Summary
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-ink-secondary">
             {step === 2
-              ? `${caseCtx.active_triggers.length} trigger${caseCtx.active_triggers.length === 1 ? "" : "s"} applied to Stage-1 priors`
+              ? `${caseCtx.active_triggers.length} factor${caseCtx.active_triggers.length === 1 ? "" : "s"} selected`
               : hasPhoto
-              ? "Ready to run Stage-1 multimodal triage"
-              : "Add 1 close-up photo to unlock analysis"}
+              ? "Ready to continue"
+              : "Add a close-up photo to continue"}
           </p>
         </div>
       </div>
 
-      <ul className="space-y-2" aria-label="Intake readiness checklist">
+      <ul className="space-y-2" aria-label="Assessment checklist">
         {checklist.map((item) => (
           <li key={item.label} className="flex items-center gap-2.5 text-xs">
             {item.warning ? (
@@ -186,9 +190,9 @@ export function LiveTelemetryRail({
         ))}
       </ul>
 
-      {/* Live Symptom Intensity Readout */}
+      {/* Live Symptom Readout */}
       <div className="space-y-2.5 border-t border-line pt-4">
-        <p className="text-xs font-semibold text-ink-secondary">Live Symptom Readout</p>
+        <p className="text-xs font-semibold text-ink-secondary">Symptom Readout</p>
 
         <div className="grid grid-cols-3 gap-2">
           <div className="clinical-kpi-card px-2.5 py-2">
@@ -214,8 +218,8 @@ export function LiveTelemetryRail({
         <div className="space-y-2 pt-1">
           <div>
             <div className="mb-1 flex justify-between text-[11px] text-ink-secondary">
-              <span>Itch severity</span>
-              <span className="font-mono tabular-nums">{caseCtx.itch_score * 10}%</span>
+              <span>Itch level</span>
+              <span className="font-mono tabular-nums">{caseCtx.itch_score} / 10</span>
             </div>
             <div className="clinical-meter-track">
               <div
@@ -229,7 +233,7 @@ export function LiveTelemetryRail({
           <div>
             <div className="mb-1 flex justify-between text-[11px] text-ink-secondary">
               <span>Pain / burning</span>
-              <span className="font-mono tabular-nums">{caseCtx.pain_burning_score * 10}%</span>
+              <span className="font-mono tabular-nums">{caseCtx.pain_burning_score} / 10</span>
             </div>
             <div className="clinical-meter-track">
               <div
@@ -245,71 +249,65 @@ export function LiveTelemetryRail({
         </div>
       </div>
 
-      {/* Live Active Safety Guardrails */}
+      {/* Active Protections (plain human labels) */}
       <div className="space-y-2 border-t border-line pt-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-ink-secondary">Active Safety Guardrails</p>
-          <span className="clinical-badge clinical-badge-neutral font-mono text-[11px]">
-            12-Gate Stack
-          </span>
-        </div>
+        <p className="text-xs font-semibold text-ink-secondary">Active Protections</p>
 
         <div
           className={
-            siteGuardrail.tone === "danger"
+            siteProtection.tone === "danger"
               ? "clinical-alert clinical-alert-danger py-2.5"
-              : siteGuardrail.tone === "warning"
+              : siteProtection.tone === "warning"
               ? "clinical-alert clinical-alert-warning py-2.5"
-              : siteGuardrail.tone === "info"
+              : siteProtection.tone === "info"
               ? "clinical-alert clinical-alert-info py-2.5"
               : "clinical-alert clinical-alert-success py-2.5"
           }
         >
-          {siteGuardrail.label}
+          {siteProtection.label}
         </div>
 
         {activeRedFlags > 0 ? (
           <div className="clinical-alert clinical-alert-danger flex items-start gap-2 py-2.5 font-medium">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              Gate 4 Hard-Stop Armed: {activeRedFlags} red-flag symptom
-              {activeRedFlags > 1 ? "s" : ""} will trigger urgent specialist referral.
+              Urgent symptom check: {activeRedFlags} warning sign{activeRedFlags > 1 ? "s" : ""} noted — recommends prompt in-person medical care.
             </span>
           </div>
         ) : (
           <div className="clinical-well flex items-center gap-2 px-3 py-2 text-xs text-ink-secondary">
             <ShieldCheck className="h-4 w-4 shrink-0 text-success-text" aria-hidden="true" />
-            <span>Gate 4: No urgent red flags active</span>
+            <span>Urgent symptom check: No warning signs selected</span>
           </div>
         )}
 
         {profile.biological_sex === "female" && (profile.is_pregnant || profile.is_lactating) && (
           <div className="clinical-alert clinical-alert-warning py-2.5">
-            Gate 6 Pregnancy / Lactation: Blocks teratogens & unsafe systemic drugs.
+            Pregnancy & nursing precautions: Filters out unsafe medications.
           </div>
         )}
 
         {caseCtx.compromised_barrier && (
           <div className="clinical-alert clinical-alert-warning py-2.5">
-            Gate 12 Barrier Guard: Pauses harsh acids/retinoids; prioritizes repair.
+            Skin barrier care: Pauses harsh acids and retinoids.
           </div>
         )}
 
         <div className="clinical-well flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-ink-secondary">
-          <span>Gate 7 & 11 ({activeSafetyCount} allergy/med/active flags)</span>
+          <span>Allergy & medication check ({activeSafetyCount})</span>
           <span className="font-mono font-semibold text-ink tabular-nums">
-            G9: {profile.weight_kg} kg
+            Weight-based dosing ({profile.weight_kg} kg)
           </span>
         </div>
       </div>
 
-      {/* Desktop Primary Action inside Sticky Rail (eliminates bottom dock on desktop) */}
+      {/* Desktop Primary Action inside Sticky Rail */}
       <div className="hidden border-t border-line pt-4 lg:block">
         {step === 1 && (
           <div className="space-y-2.5">
             {staleIntake && (
               <p className="text-xs font-semibold text-warning-text">
-                Inputs changed — re-run Stage-1 to refresh differentials.
+                Details changed — continue to refresh your summary.
               </p>
             )}
             <button
@@ -325,7 +323,7 @@ export function LiveTelemetryRail({
                 </>
               ) : (
                 <>
-                  {staleIntake ? "Re-Analyze Assessment" : "Continue to Triggers"}
+                  {staleIntake ? "Update Context" : "Continue to Context"}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}
@@ -344,11 +342,11 @@ export function LiveTelemetryRail({
               {loadingStage2 ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Generating Report...
+                  Preparing Summary...
                 </>
               ) : (
                 <>
-                  Generate Clinical Report
+                  View Summary
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}
@@ -359,7 +357,7 @@ export function LiveTelemetryRail({
               className="clinical-btn clinical-btn-secondary w-full text-xs"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to Intake
+              Back to Photos & Area
             </button>
           </div>
         )}

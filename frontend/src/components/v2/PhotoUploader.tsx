@@ -40,13 +40,19 @@ function extractQualityCues(report: QualityReport | undefined): string[] {
   return raw.map((item) => String(item).trim()).filter(Boolean);
 }
 
+function getSlotLabel(idx: number, fallbackLabel: string): string {
+  if (idx === 0) return "Close-Up";
+  if (idx === 1) return "Regional View";
+  if (idx === 2) return "45° Angle";
+  return fallbackLabel;
+}
+
 export function PhotoUploader({
   slots,
   onChange,
   enforceQualityGate,
   onToggleQualityGate,
   qualityReports,
-  attentionWeights,
 }: PhotoUploaderProps) {
   const headingId = useId();
   const [previews, setPreviews] = useState<Array<string | null>>([null, null, null]);
@@ -213,14 +219,14 @@ export function PhotoUploader({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 id={headingId} className="text-[17px] font-bold tracking-tight text-ink">
-                Photo Capture Studio
+                Lesion Photos
               </h2>
-              <span className="clinical-badge clinical-badge-neutral font-mono tabular-nums">
-                {filledCount}/3 views
+              <span className="clinical-badge clinical-badge-neutral tabular-nums">
+                {filledCount} of 3
               </span>
             </div>
             <p className="mt-0.5 text-[13px] leading-relaxed text-ink-secondary">
-              Frame 1–3 clear daylight views (macro close-up, regional context, 45° angle). Supports JPG, PNG, WebP, and HEIC.
+              Add 1–3 clear daylight photos. Supports JPG, PNG, WebP, and HEIC.
             </p>
           </div>
         </div>
@@ -237,11 +243,11 @@ export function PhotoUploader({
           }`}
         >
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          Quality Gate: {enforceQualityGate ? "On" : "Off"}
+          Photo Quality Check: {enforceQualityGate ? "On" : "Off"}
         </button>
       </div>
 
-      {/* Mobile: 2+1 compact layout (~290px total); Desktop: balanced 3-column viewfinder studio */}
+      {/* Mobile: 2+1 compact layout; Desktop: 3-column viewfinder frames */}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         {SLOT_META.map((meta, idx) => {
           const file = slots[idx];
@@ -250,10 +256,10 @@ export function PhotoUploader({
           const pErr = previewErr[idx];
           const apiPos = filledOrderMap.get(idx);
           const qReport = apiPos != null ? qualityReports?.[apiPos] : undefined;
-          const attn = apiPos != null ? attentionWeights?.[apiPos] : undefined;
           const qPassed = qReport ? qReport.passed !== false : undefined;
           const isPrimarySlot = idx === 0;
           const isDragging = dragIndex === idx;
+          const slotLabel = getSlotLabel(idx, meta.label);
 
           return (
             <div
@@ -279,7 +285,7 @@ export function PhotoUploader({
                   inputsRef.current[idx] = el;
                 }}
                 type="file"
-                aria-label={`Upload ${meta.label} photograph`}
+                aria-label={`Upload ${slotLabel} photo`}
                 accept="image/*,.heic,.heif,.avif,.tif,.tiff,.bmp"
                 multiple={idx === 0 && filledCount === 0}
                 onChange={(e) => {
@@ -302,12 +308,12 @@ export function PhotoUploader({
                           className="h-5 w-5 animate-spin text-primary-text"
                           aria-hidden="true"
                         />
-                        <span className="text-[11px] font-medium">Converting preview...</span>
+                        <span className="text-[11px] font-medium">Preparing preview...</span>
                       </div>
                     ) : preview ? (
                       <img
                         src={preview}
-                        alt={`${meta.label}: ${file.name}`}
+                        alt={`${slotLabel}: ${file.name}`}
                         onError={() => handleImgDecodeError(idx)}
                         className="h-full w-full object-cover"
                       />
@@ -323,27 +329,27 @@ export function PhotoUploader({
                       </div>
                     )}
 
-                    <div className="relative z-10 flex items-start justify-between gap-1 bg-gradient-to-b from-black/65 via-black/25 to-transparent p-2">
-                      <span className="mt-1 ml-1 max-w-[calc(100%-52px)] truncate rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-                        {meta.label}
+                    <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-1 bg-gradient-to-b from-black/75 via-black/30 to-transparent p-2">
+                      <span className="mt-1 ml-1 max-w-[calc(100%-52px)] truncate rounded-full bg-black/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                        {slotLabel}
                       </span>
                       <button
                         type="button"
                         onClick={() => setSlotFile(idx, null)}
-                        aria-label={`Remove ${meta.label} photo`}
-                        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-md transition-[background-color,transform] duration-150 hover:bg-danger"
+                        aria-label={`Remove ${slotLabel} photo`}
+                        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/80 text-white backdrop-blur-md transition-[background-color,transform] duration-150 hover:bg-danger"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 px-3 py-1.5">
+                  <div className="px-3 py-1.5">
                     <div className="flex items-center justify-between gap-2">
                       {qPassed === true && (
                         <span className="clinical-badge clinical-badge-success px-2 py-0.5 text-[11px]">
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          Verified
+                          Clear
                         </span>
                       )}
                       {qPassed === false && (
@@ -353,38 +359,21 @@ export function PhotoUploader({
                         </span>
                       )}
                       {qPassed === undefined && (
-                        <span className="truncate font-mono text-[11px] font-medium text-ink-secondary">
-                          {file.name.split(".").pop()?.toUpperCase() || "IMG"} ready
+                        <span className="truncate text-xs font-medium text-ink-secondary">
+                          Ready
                         </span>
                       )}
 
                       <button
                         type="button"
                         onClick={() => inputsRef.current[idx]?.click()}
-                        aria-label={`Replace ${meta.label} photo`}
+                        aria-label={`Replace ${slotLabel} photo`}
                         className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-control px-2.5 text-xs font-semibold text-primary-text transition-colors duration-150 hover:bg-surface-hover"
                       >
                         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                         Replace
                       </button>
                     </div>
-
-                    {attn != null && (
-                      <div className="space-y-1 pb-1">
-                        <div className="flex items-center justify-between text-[11px] text-ink-secondary">
-                          <span>MIL attention</span>
-                          <span className="font-mono font-semibold text-primary-text tabular-nums">
-                            {(attn * 100).toFixed(1)}%
-                          </span>
-                        </div>
-                        <div className="clinical-meter-track h-1.5">
-                          <div
-                            className="clinical-meter-fill"
-                            style={{ width: `${Math.min(100, attn * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
               ) : (
@@ -399,7 +388,7 @@ export function PhotoUploader({
                     <Plus className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <p className="mt-2.5 text-[13px] font-semibold text-ink">
-                    {meta.label}
+                    {slotLabel}
                     {isPrimarySlot && (
                       <span className="ml-1.5 text-[11px] font-semibold text-primary-text">
                         · Required
@@ -420,11 +409,11 @@ export function PhotoUploader({
         <div role="status" className="clinical-alert clinical-alert-warning mt-4 flex items-start gap-2.5">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" aria-hidden="true" />
           <div>
-            <p className="font-semibold">Photo quality check flagged a view</p>
+            <p className="font-semibold">One or more photos may be unclear</p>
             <p className="mt-0.5">
               {qualityIssueCues.length > 0
                 ? qualityIssueCues.join(" · ")
-                : "Retake in steady daylight with the lesion sharp and centered."}
+                : "Retake in steady daylight with the skin area sharp and centered."}
             </p>
           </div>
         </div>
@@ -432,7 +421,7 @@ export function PhotoUploader({
 
       {!enforceQualityGate && !hasQualityWarnings && (
         <p className="mt-3 text-xs text-ink-muted">
-          Quality gate is off — blurry or dimly lit photos will be analyzed as uploaded.
+          Photo quality check is off — blurry or dim photos will still be included.
         </p>
       )}
     </section>

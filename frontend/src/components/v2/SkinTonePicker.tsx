@@ -75,10 +75,10 @@ export function SkinTonePicker({
           </div>
           <div>
             <h2 id={headingId} className="text-[17px] font-bold tracking-tight text-ink">
-              Skin Tone Calibration
+              Skin Tone
             </h2>
             <p className="mt-0.5 text-[13px] text-ink-secondary">
-              Compare the continuous Monk spectrum against the{" "}
+              Compare the shades below against the{" "}
               <strong className="font-semibold text-ink">inside of your forearm</strong> in daylight.
             </p>
           </div>
@@ -91,22 +91,21 @@ export function SkinTonePicker({
         >
           {isCalibrated && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
           {isCalibrated
-            ? `Fitzpatrick ${FITZ_ROMAN[fitzpatrickTone!] || fitzpatrickTone} · Monk ${monkTone} · CLAHE normalization active`
-            : "Select forearm tone & sun reaction"}
+            ? `Fitzpatrick ${FITZ_ROMAN[fitzpatrickTone!] || fitzpatrickTone} · Tone ${monkTone}`
+            : "Select tone & sun reaction"}
         </span>
       </div>
 
       {/* Continuous Tactile 10-Swatch Spectrum Bar */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-[11px] font-medium text-ink-muted">
-          <span>Monk 1 (Lightest)</span>
-          <span>Continuous Spectrum</span>
-          <span>Monk 10 (Deepest)</span>
+          <span>Lightest (1)</span>
+          <span>Deepest (10)</span>
         </div>
 
         <div
           role="radiogroup"
-          aria-label="Monk Skin Tone scale 1 to 10"
+          aria-label="Skin tone scale 1 to 10"
           className="grid grid-cols-5 gap-y-2 rounded-well border border-line-control bg-surface-subtle p-1 sm:grid-cols-10 sm:gap-y-0"
         >
           {MONK_SWATCHES.map((sw, idx) => {
@@ -140,7 +139,7 @@ export function SkinTonePicker({
                     ? "z-10 scale-[1.04] rounded-input ring-2 ring-primary ring-offset-2 ring-offset-surface shadow-sm"
                     : `${cornerClass} clinical-hover-lift`
                 }`}
-                aria-label={`Monk Skin Tone ${sw.tone} of 10`}
+                aria-label={`Skin tone ${sw.tone} of 10`}
               >
                 <span>{sw.tone}</span>
                 {active && (
@@ -166,9 +165,8 @@ export function SkinTonePicker({
           <div role="status" className="clinical-alert clinical-alert-warning mt-3 flex items-start gap-2.5">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" aria-hidden="true" />
             <span>
-              Monk {monkTone} usually aligns with Fitzpatrick Type{" "}
-              {expectedFitz ? FITZ_ROMAN[expectedFitz] : ""}. Double-check both selections so
-              skin-tone calibration stays accurate.
+              Tone {monkTone} usually aligns with Type{" "}
+              {expectedFitz ? FITZ_ROMAN[expectedFitz] : ""}. Double-check both selections if needed.
             </span>
           </div>
         )}

@@ -4,7 +4,8 @@
 
 /* ==========================================================================
    Nidaan-Rx Clinical Design System (design-system/nidaan-rx/MASTER.md)
-   Three-Layer Architecture: Primitive (--p-*) -> Semantic (--s-*) -> Component
+   Apple Clean Neutral + System Blue · Three-Layer Architecture
+   Primitive (--p-*) -> Semantic (--s-*) -> Component
    ========================================================================== */
 
 :root {
@@ -14,76 +15,76 @@
      Layer 1: Primitive Tokens (raw design values, theme-agnostic)
      ------------------------------------------------------------------------ */
   --p-white: #ffffff;
+  --p-black: #000000;
 
-  /* Light Mineral Neutrals (skin-tone neutral porcelain) */
-  --p-mineral-50: #f5f7f8;
-  --p-mineral-100: #eef3f6;
-  --p-mineral-150: #e4ecf0;
-  --p-mineral-200: #dce4e8;
-  --p-mineral-300: #c2d0d8;
-  --p-mineral-400: #76909e;
-  --p-mineral-500: #526877;
-  --p-mineral-600: #3f5563;
-  --p-mineral-900: #0f2933;
+  /* Apple Light Neutrals */
+  --p-gray-50: #f5f5f7;
+  --p-gray-100: #f2f2f7;
+  --p-gray-200: #e5e5ea;
+  --p-gray-300: #d1d1d6;
+  --p-gray-400: #86868b;
+  --p-gray-450: #7e7e84;
+  --p-gray-500: #6e6e73;
+  --p-gray-600: #515154;
+  --p-gray-900: #1d1d1f;
 
-  /* Dark Night-Clinic Obsidian Neutrals */
-  --p-obsidian-950: #0b1319;
-  --p-obsidian-900: #111d26;
-  --p-obsidian-850: #14232e;
-  --p-obsidian-800: #172631;
-  --p-obsidian-750: #1d303d;
-  --p-obsidian-700: #223644;
-  --p-obsidian-600: #2d4759;
-  --p-obsidian-500: #57778b;
-  --p-obsidian-400: #8fa5b3;
-  --p-obsidian-300: #b3c4ce;
-  --p-obsidian-100: #ecf4f7;
+  /* Apple Dark Neutrals */
+  --p-dark-950: #000000;
+  --p-dark-920: #141416;
+  --p-dark-900: #1c1c1e;
+  --p-dark-800: #2c2c2e;
+  --p-dark-700: #3a3a3c;
+  --p-dark-500: #7a7a80;
+  --p-dark-400: #98989d;
+  --p-dark-300: #a1a1a6;
+  --p-dark-100: #f5f5f7;
 
-  /* Clinical Cerulean Teal */
-  --p-teal-50: #e6f4f7;
-  --p-teal-200: #a8d8e3;
-  --p-teal-300: #7ce2f4;
-  --p-teal-400: #4fd1e8;
-  --p-teal-500: #0e7c96;
-  --p-teal-600: #0b6e87;
-  --p-teal-700: #0a667e;
-  --p-teal-800: #08586d;
-  --p-teal-900: #084f63;
-  --p-teal-920: #1e5568;
-  --p-teal-950: #102b36;
+  /* Apple System Blue */
+  --p-blue-50: #eaf3ff;
+  --p-blue-200: #b8d6fa;
+  --p-blue-300: #70b5ff;
+  --p-blue-400: #409cff;
+  --p-blue-dark: #0a84ff;
+  --p-blue-500: #007aff;
+  --p-blue-600: #0071e3;
+  --p-blue-700: #0066cc;
+  --p-blue-800: #0055b3;
+  --p-blue-900: #004999;
+  --p-blue-920: #1f4875;
+  --p-blue-950: #10253e;
 
-  /* Pharmacy Emerald */
-  --p-emerald-50: #ecfdf5;
-  --p-emerald-200: #a7f3d0;
-  --p-emerald-300: #6ee7b7;
-  --p-emerald-400: #34d399;
-  --p-emerald-500: #05825e;
-  --p-emerald-600: #047857;
-  --p-emerald-700: #065f46;
-  --p-emerald-850: #1b5e4a;
-  --p-emerald-950: #0d2821;
+  /* Apple System Green */
+  --p-green-50: #edf9f0;
+  --p-green-200: #b6e3c3;
+  --p-green-300: #62df82;
+  --p-green-400: #30d158;
+  --p-green-600: #1a7f37;
+  --p-green-700: #16652b;
+  --p-green-850: #1f5c31;
+  --p-green-950: #102917;
 
-  /* Clinical Amber */
-  --p-amber-50: #fef7e6;
-  --p-amber-200: #f3d382;
-  --p-amber-300: #fcd34d;
-  --p-amber-400: #fbbf24;
-  --p-amber-700: #b45309;
-  --p-amber-800: #854d0e;
-  --p-amber-850: #6b4e16;
-  --p-amber-900: #92400e;
-  --p-amber-950: #291f0d;
+  /* Apple System Orange / Amber */
+  --p-amber-50: #fff5eb;
+  --p-amber-200: #f6cfac;
+  --p-amber-300: #ffb340;
+  --p-amber-400: #ff9f0a;
+  --p-amber-700: #b25000;
+  --p-amber-800: #9c4400;
+  --p-amber-900: #8a3b00;
+  --p-amber-850: #6b4811;
+  --p-amber-950: #2b1e08;
 
-  /* Clinical Crimson */
-  --p-red-50: #fdf2f2;
-  --p-red-200: #f5bdbd;
-  --p-red-300: #fca5a5;
-  --p-red-400: #f87171;
-  --p-red-700: #b91c1c;
-  --p-red-800: #991b1b;
-  --p-red-850: #7f2931;
-  --p-red-900: #7f1d1d;
-  --p-red-950: #2b1418;
+  /* Apple System Red */
+  --p-red-50: #fff0f1;
+  --p-red-200: #f7b9bf;
+  --p-red-300: #ffd0cc;
+  --p-red-400: #ff6961;
+  --p-red-dark: #ff453a;
+  --p-red-700: #d70015;
+  --p-red-800: #b80012;
+  --p-red-900: #a60010;
+  --p-red-850: #7d262b;
+  --p-red-950: #2c1214;
 
   /* Spacing Scale (4px base rhythm) */
   --space-1: 0.25rem;
@@ -120,47 +121,47 @@
   --z-toast: 70;
 
   /* ------------------------------------------------------------------------
-     Layer 2: Semantic Tokens (Light Mode Default)
+     Layer 2: Semantic Tokens (Apple Light Mode Default)
      ------------------------------------------------------------------------ */
-  --s-canvas: var(--p-mineral-50);
+  --s-canvas: var(--p-gray-50);
   --s-surface: var(--p-white);
   --s-surface-elevated: var(--p-white);
-  --s-surface-subtle: var(--p-mineral-100);
-  --s-surface-muted: var(--p-mineral-150);
-  --s-surface-hover: #d7e2e8;
-  --s-scrim: rgb(15 41 51 / 0.42);
+  --s-surface-subtle: var(--p-gray-100);
+  --s-surface-muted: var(--p-gray-200);
+  --s-surface-hover: var(--p-gray-300);
+  --s-scrim: rgb(0 0 0 / 0.36);
 
-  --s-ink: var(--p-mineral-900);
-  --s-ink-secondary: var(--p-mineral-600);
-  --s-ink-muted: var(--p-mineral-500);
+  --s-ink: var(--p-gray-900);
+  --s-ink-secondary: var(--p-gray-600);
+  --s-ink-muted: var(--p-gray-500);
 
-  --s-line: var(--p-mineral-200);
-  --s-line-strong: var(--p-mineral-300);
-  --s-line-control: var(--p-mineral-400);
-  --s-ring: var(--p-teal-600);
+  --s-line: rgb(0 0 0 / 0.08);
+  --s-line-strong: rgb(0 0 0 / 0.14);
+  --s-line-control: var(--p-gray-450);
+  --s-ring: var(--p-blue-500);
 
-  --s-primary: var(--p-teal-600);
-  --s-primary-hover: var(--p-teal-800);
+  --s-primary: var(--p-blue-700);
+  --s-primary-hover: var(--p-blue-800);
   --s-primary-fg: var(--p-white);
-  --s-primary-text: var(--p-teal-700);
-  --s-primary-soft: var(--p-teal-50);
-  --s-primary-soft-fg: var(--p-teal-900);
-  --s-primary-soft-border: var(--p-teal-200);
+  --s-primary-text: var(--p-blue-700);
+  --s-primary-soft: var(--p-blue-50);
+  --s-primary-soft-fg: var(--p-blue-900);
+  --s-primary-soft-border: var(--p-blue-200);
 
-  --s-accent: var(--p-emerald-600);
-  --s-accent-hover: var(--p-emerald-700);
+  --s-accent: var(--p-green-600);
+  --s-accent-hover: var(--p-green-700);
   --s-accent-fg: var(--p-white);
-  --s-success-text: var(--p-emerald-600);
-  --s-success-soft: var(--p-emerald-50);
-  --s-success-soft-fg: var(--p-emerald-700);
-  --s-success-soft-border: var(--p-emerald-200);
+  --s-success-text: var(--p-green-600);
+  --s-success-soft: var(--p-green-50);
+  --s-success-soft-fg: var(--p-green-700);
+  --s-success-soft-border: var(--p-green-200);
 
   --s-warning: var(--p-amber-700);
-  --s-warning-hover: var(--p-amber-900);
+  --s-warning-hover: var(--p-amber-800);
   --s-warning-fg: var(--p-white);
   --s-warning-text: var(--p-amber-800);
   --s-warning-soft: var(--p-amber-50);
-  --s-warning-soft-fg: var(--p-amber-800);
+  --s-warning-soft-fg: var(--p-amber-900);
   --s-warning-soft-border: var(--p-amber-200);
 
   --s-danger: var(--p-red-700);
@@ -168,33 +169,30 @@
   --s-danger-fg: var(--p-white);
   --s-danger-text: var(--p-red-700);
   --s-danger-soft: var(--p-red-50);
-  --s-danger-soft-fg: var(--p-red-800);
+  --s-danger-soft-fg: var(--p-red-900);
   --s-danger-soft-border: var(--p-red-200);
 
-  --s-selection-bg: rgb(11 110 135 / 0.16);
-  --s-brand-panel: linear-gradient(155deg, #094d60 0%, #0b6e87 52%, #065f46 100%);
-  --s-grid-dot: rgb(15 41 51 / 0.065);
-  --s-backdrop-glow-a: rgb(11 110 135 / 0.065);
-  --s-backdrop-glow-b: rgb(4 120 87 / 0.045);
-  --s-specular: rgb(255 255 255 / 0.65);
-  --s-body-zone-fill: rgb(11 110 135 / 0.07);
-  --s-body-zone-hover: rgb(11 110 135 / 0.18);
-  --s-body-zone-active: rgb(11 110 135 / 0.28);
-  --s-body-zone-stroke: var(--p-mineral-400);
+  --s-selection-bg: rgb(0 122 255 / 0.16);
+  --s-brand-panel: var(--p-gray-900);
+  --s-body-zone-fill: rgb(0 122 255 / 0.08);
+  --s-body-zone-hover: rgb(0 122 255 / 0.18);
+  --s-body-zone-active: rgb(0 122 255 / 0.24);
+  --s-body-zone-stroke: var(--p-gray-450);
+  --s-body-zone-accent: var(--p-blue-500);
 
-  /* Elevation Shadows */
-  --shadow-xs: 0 1px 2px rgb(15 41 51 / 0.06);
+  /* Elevation Shadows (Apple-quiet light diffusion) */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.04);
   --shadow-card:
-    0 1px 2px rgb(15 41 51 / 0.04),
-    0 8px 24px -10px rgb(15 41 51 / 0.08);
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 8px 24px -12px rgb(0 0 0 / 0.08);
   --shadow-dock:
-    0 4px 12px rgb(15 41 51 / 0.08),
-    0 16px 36px -12px rgb(11 110 135 / 0.18);
-  --shadow-overlay: 0 24px 48px -12px rgb(15 41 51 / 0.22);
+    0 4px 14px rgb(0 0 0 / 0.08),
+    0 16px 32px -12px rgb(0 0 0 / 0.14);
+  --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.22);
 
   /* Legacy Variable Aliases (kept for backwards compatibility) */
   --color-primary-dark: var(--s-primary-hover);
-  --color-secondary: var(--p-teal-400);
+  --color-secondary: var(--p-blue-500);
   --color-accent-dark: var(--s-accent-hover);
 
   /* ------------------------------------------------------------------------
@@ -222,45 +220,45 @@
   --input-radius: var(--r-md);
 }
 
-/* Dark Mode Semantic Overrides */
+/* Apple Dark Mode Semantic Overrides */
 html.dark {
   color-scheme: dark;
 
-  --s-canvas: var(--p-obsidian-950);
-  --s-surface: var(--p-obsidian-900);
-  --s-surface-elevated: var(--p-obsidian-850);
-  --s-surface-subtle: var(--p-obsidian-800);
-  --s-surface-muted: var(--p-obsidian-750);
-  --s-surface-hover: #253b4b;
-  --s-scrim: rgb(4 10 15 / 0.72);
+  --s-canvas: var(--p-dark-950);
+  --s-surface: var(--p-dark-900);
+  --s-surface-elevated: var(--p-dark-900);
+  --s-surface-subtle: var(--p-dark-800);
+  --s-surface-muted: var(--p-dark-800);
+  --s-surface-hover: var(--p-dark-700);
+  --s-scrim: rgb(0 0 0 / 0.68);
 
-  --s-ink: var(--p-obsidian-100);
-  --s-ink-secondary: var(--p-obsidian-300);
-  --s-ink-muted: var(--p-obsidian-400);
+  --s-ink: var(--p-dark-100);
+  --s-ink-secondary: var(--p-dark-300);
+  --s-ink-muted: var(--p-dark-400);
 
-  --s-line: var(--p-obsidian-700);
-  --s-line-strong: var(--p-obsidian-600);
-  --s-line-control: var(--p-obsidian-500);
-  --s-ring: var(--p-teal-400);
+  --s-line: rgb(255 255 255 / 0.12);
+  --s-line-strong: rgb(255 255 255 / 0.18);
+  --s-line-control: var(--p-dark-500);
+  --s-ring: var(--p-blue-dark);
 
-  --s-primary: var(--p-teal-600);
-  --s-primary-hover: var(--p-teal-500);
+  --s-primary: var(--p-blue-600);
+  --s-primary-hover: var(--p-blue-700);
   --s-primary-fg: var(--p-white);
-  --s-primary-text: var(--p-teal-400);
-  --s-primary-soft: var(--p-teal-950);
-  --s-primary-soft-fg: var(--p-teal-300);
-  --s-primary-soft-border: var(--p-teal-920);
+  --s-primary-text: var(--p-blue-400);
+  --s-primary-soft: var(--p-blue-950);
+  --s-primary-soft-fg: var(--p-blue-300);
+  --s-primary-soft-border: var(--p-blue-920);
 
-  --s-accent: var(--p-emerald-600);
-  --s-accent-hover: var(--p-emerald-500);
+  --s-accent: var(--p-green-600);
+  --s-accent-hover: var(--p-green-700);
   --s-accent-fg: var(--p-white);
-  --s-success-text: var(--p-emerald-400);
-  --s-success-soft: var(--p-emerald-950);
-  --s-success-soft-fg: var(--p-emerald-300);
-  --s-success-soft-border: var(--p-emerald-850);
+  --s-success-text: var(--p-green-400);
+  --s-success-soft: var(--p-green-950);
+  --s-success-soft-fg: var(--p-green-300);
+  --s-success-soft-border: var(--p-green-850);
 
   --s-warning: var(--p-amber-700);
-  --s-warning-hover: var(--p-amber-900);
+  --s-warning-hover: var(--p-amber-800);
   --s-warning-fg: var(--p-white);
   --s-warning-text: var(--p-amber-400);
   --s-warning-soft: var(--p-amber-950);
@@ -270,40 +268,37 @@ html.dark {
   --s-danger: var(--p-red-700);
   --s-danger-hover: var(--p-red-800);
   --s-danger-fg: var(--p-white);
-  --s-danger-text: var(--p-red-300);
+  --s-danger-text: var(--p-red-400);
   --s-danger-soft: var(--p-red-950);
-  --s-danger-soft-fg: #fecaca;
+  --s-danger-soft-fg: var(--p-red-300);
   --s-danger-soft-border: var(--p-red-850);
 
-  --s-selection-bg: rgb(79 209 232 / 0.28);
-  --s-brand-panel: linear-gradient(155deg, #072b38 0%, #094d60 55%, #053e32 100%);
-  --s-grid-dot: rgb(143 165 179 / 0.085);
-  --s-backdrop-glow-a: rgb(79 209 232 / 0.075);
-  --s-backdrop-glow-b: rgb(52 211 153 / 0.055);
-  --s-specular: rgb(255 255 255 / 0.04);
-  --s-body-zone-fill: rgb(79 209 232 / 0.09);
-  --s-body-zone-hover: rgb(79 209 232 / 0.22);
-  --s-body-zone-active: rgb(79 209 232 / 0.30);
-  --s-body-zone-stroke: var(--p-obsidian-500);
+  --s-selection-bg: rgb(10 132 255 / 0.28);
+  --s-brand-panel: var(--p-dark-920);
+  --s-body-zone-fill: rgb(10 132 255 / 0.12);
+  --s-body-zone-hover: rgb(10 132 255 / 0.22);
+  --s-body-zone-active: rgb(10 132 255 / 0.30);
+  --s-body-zone-stroke: var(--p-dark-500);
+  --s-body-zone-accent: var(--p-blue-dark);
 
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.45);
   --shadow-card:
-    0 1px 2px rgb(0 0 0 / 0.35),
-    0 12px 28px -12px rgb(0 0 0 / 0.55);
+    0 1px 2px rgb(0 0 0 / 0.45),
+    0 10px 28px -12px rgb(0 0 0 / 0.65);
   --shadow-dock:
-    0 8px 20px rgb(0 0 0 / 0.45),
-    0 20px 40px -14px rgb(0 0 0 / 0.65);
-  --shadow-overlay: 0 28px 56px -14px rgb(0 0 0 / 0.72);
+    0 8px 20px rgb(0 0 0 / 0.55),
+    0 20px 40px -14px rgb(0 0 0 / 0.72);
+  --shadow-overlay: 0 28px 56px -14px rgb(0 0 0 / 0.78);
 }
 
 /* ==========================================================================
    Tailwind v4 @theme inline Utility Bindings
-   Maps runtime semantic variables to first-class Tailwind utilities.
+   Maps runtime semantic variables & SF Pro system typography to Tailwind.
    ========================================================================== */
 @theme inline {
-  --font-heading: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-sans: var(--font-noto), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --font-heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-canvas: var(--s-canvas);
   --color-background: var(--s-canvas);
@@ -424,7 +419,8 @@ html.dark {
   /* Tactile press feedback with explicit properties (no transition: all) */
   button,
   [role="switch"],
-  [role="tab"] {
+  [role="tab"],
+  .clinical-segment-item {
     transition-property: color, background-color, border-color, box-shadow, transform, opacity;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
@@ -470,21 +466,21 @@ html.dark {
     top: 1rem;
   }
 
-  /* Shell Chrome */
+  /* macOS-Style Translucent Chrome */
   .clinical-header {
     border-bottom: 1px solid var(--s-line);
-    background-color: color-mix(in oklab, var(--s-surface-elevated) 88%, transparent);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    background-color: color-mix(in srgb, var(--s-surface-elevated) 84%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
   }
 
   .clinical-dock {
     border-radius: var(--r-pill);
     border: 1px solid var(--s-line-strong);
-    background-color: color-mix(in oklab, var(--s-surface-elevated) 92%, transparent);
+    background-color: color-mix(in srgb, var(--s-surface-elevated) 88%, transparent);
     box-shadow: var(--shadow-dock);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
   }
 
   .clinical-nav-rail {
@@ -520,11 +516,11 @@ html.dark {
   }
 
   .clinical-brand-panel {
-    background: var(--s-brand-panel);
+    background-color: var(--s-brand-panel);
     color: var(--p-white);
   }
 
-  /* Surface Tiers (distinct elevation hierarchy) */
+  /* Clean Surface Hierarchy (Apple Hairline Surfaces, Zero AI Decoration) */
   .clinical-card {
     background-color: var(--card-bg);
     color: var(--card-fg);
@@ -550,11 +546,6 @@ html.dark {
   /* Wide Asymmetric Clinical Studio Architecture (max-w-[1220px]) */
   .clinical-canvas-bg {
     background-color: var(--s-canvas);
-    background-image:
-      radial-gradient(circle at 12% 0%, var(--s-backdrop-glow-a), transparent 44%),
-      radial-gradient(circle at 88% 92%, var(--s-backdrop-glow-b), transparent 40%),
-      radial-gradient(var(--s-grid-dot) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 24px 24px;
   }
 
   .clinical-studio-container {
@@ -568,25 +559,25 @@ html.dark {
     color: var(--s-ink);
     border-radius: var(--r-lg);
     border: 1px solid var(--s-line);
-    box-shadow: inset 0 1px 0 var(--s-specular), var(--shadow-xs);
+    box-shadow: var(--shadow-xs);
   }
 
   .clinical-hero-panel {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(135deg, var(--s-surface) 0%, var(--s-primary-soft) 100%);
+    background-color: var(--s-surface);
     color: var(--s-ink);
     border-radius: var(--r-xl);
-    border: 1px solid var(--s-primary-soft-border);
-    box-shadow: inset 0 1px 0 var(--s-specular), var(--shadow-card);
+    border: 1px solid var(--s-line);
+    box-shadow: var(--shadow-card);
   }
 
   .clinical-telemetry-rail {
-    background-color: var(--s-surface-subtle);
+    background-color: var(--s-surface);
     color: var(--s-ink);
     border-radius: var(--r-lg);
-    border: 1px solid var(--s-line-strong);
-    box-shadow: inset 0 1px 0 var(--s-specular), var(--shadow-xs);
+    border: 1px solid var(--s-line);
+    box-shadow: var(--shadow-xs);
   }
 
   .clinical-kpi-card {
@@ -594,18 +585,20 @@ html.dark {
     color: var(--s-ink);
     border-radius: var(--r-md);
     border: 1px solid var(--s-line);
-    border-left: 3px solid var(--s-primary);
     padding: 0.875rem 1rem;
     box-shadow: var(--shadow-xs);
   }
   .clinical-kpi-card-success {
-    border-left-color: var(--s-accent);
+    background-color: var(--s-success-soft);
+    border-color: var(--s-success-soft-border);
   }
   .clinical-kpi-card-warning {
-    border-left-color: var(--s-warning);
+    background-color: var(--s-warning-soft);
+    border-color: var(--s-warning-soft-border);
   }
   .clinical-kpi-card-danger {
-    border-left-color: var(--s-danger);
+    background-color: var(--s-danger-soft);
+    border-color: var(--s-danger-soft-border);
   }
 
   /* Segmented Control Transitions (emil-design-eng --ease-out + scale(0.97) press) */
@@ -669,13 +662,13 @@ html.dark {
   .body-zone-path[aria-selected="true"],
   .body-zone-path[data-active="true"] {
     fill: var(--s-body-zone-active);
-    stroke: var(--s-primary-text);
+    stroke: var(--s-body-zone-accent);
     stroke-width: 2.25px;
   }
   .body-zone-path:focus-visible {
     outline: 2px solid var(--s-ring);
     outline-offset: 2px;
-    stroke: var(--s-ring);
+    stroke: var(--s-body-zone-accent);
     stroke-width: 2.25px;
   }
 
@@ -986,7 +979,7 @@ html.dark {
     outline: none;
     background-color: var(--input-focus-bg);
     border-color: var(--s-ring);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--s-ring) 20%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-ring) 20%, transparent);
   }
   .clinical-input:disabled {
     background-color: var(--s-surface-muted);
@@ -1020,7 +1013,7 @@ html.dark {
     border-style: solid;
     border-color: var(--s-ring);
     background-color: var(--s-primary-soft);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--s-ring) 18%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-ring) 18%, transparent);
   }
   .clinical-dropzone.is-filled {
     border-style: solid;
@@ -1065,8 +1058,8 @@ html.dark {
   /* Overlays, Drawers & Modals (No scale(0) origins) */
   .clinical-scrim {
     background-color: var(--s-scrim);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     animation: nidaanScrimIn var(--duration-normal) var(--ease-out) both;
   }
 
@@ -1143,11 +1136,11 @@ html.dark {
   }
   .body-zone-path:not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-active="true"]):hover {
     fill: var(--s-body-zone-hover);
-    stroke: var(--s-primary-text);
+    stroke: var(--s-body-zone-accent);
     stroke-width: 2px;
   }
   .viewfinder-corners:not(.is-filled):hover::after {
-    --vf-color: var(--s-primary-text);
+    --vf-color: var(--s-body-zone-accent);
     opacity: 1;
   }
   input[type="range"].clinical-slider::-webkit-slider-thumb:hover {
@@ -1270,7 +1263,7 @@ html.dark {
   body,
   .clinical-canvas-bg {
     background: #ffffff !important;
-    color: #0f2933 !important;
+    color: #1d1d1f !important;
   }
   .clinical-card,
   .clinical-bento,
@@ -1278,7 +1271,7 @@ html.dark {
   .clinical-telemetry-rail,
   .clinical-kpi-card {
     box-shadow: none !important;
-    border: 1px solid #cbd5e1 !important;
+    border: 1px solid #d1d1d6 !important;
     break-inside: avoid;
   }
 }

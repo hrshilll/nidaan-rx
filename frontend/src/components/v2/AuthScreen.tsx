@@ -41,15 +41,15 @@ export interface AuthCredentialsFormProps {
 
 type AuthFieldKey = "fullName" | "username" | "email" | "password";
 type FieldErrors = Partial<Record<AuthFieldKey, string>>;
-type ShowcaseTab = "safety" | "pmbjp" | "monk";
+type ShowcaseTab = "safety" | "savings" | "tones";
 
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9_.-]{3,30}$/;
 
 const SHOWCASE_TABS: Array<{ id: ShowcaseTab; label: string }> = [
-  { id: "safety", label: "12-Gate Safety" },
-  { id: "pmbjp", label: "Jan Aushadhi 81%" },
-  { id: "monk", label: "Monk Calibration" },
+  { id: "safety", label: "Safety Screening" },
+  { id: "savings", label: "Jan Aushadhi Savings" },
+  { id: "tones", label: "All Skin Tones" },
 ];
 
 export function AuthCredentialsForm({
@@ -204,7 +204,7 @@ export function AuthCredentialsForm({
       const msg = err instanceof Error ? err.message : "Authentication failed.";
       if (msg.toLowerCase().includes("failed to fetch")) {
         setError(
-          "Cannot reach the Nidaan-Rx API server on port 8000. Start FastAPI and retry."
+          "Unable to reach the clinical service right now. Please check your connection and try again."
         );
       } else {
         setError(msg);
@@ -491,7 +491,7 @@ export function AuthCredentialsForm({
           <button
             type="submit"
             disabled={loading}
-            className="clinical-btn clinical-btn-cta mt-2 w-full"
+            className="clinical-btn clinical-btn-primary mt-2 w-full"
           >
             {loading ? (
               <>
@@ -560,7 +560,7 @@ export function AuthScreen({
             <span className="block font-heading text-sm font-bold tracking-tight text-ink">
               Nidaan-Rx
             </span>
-            <span className="block text-xs text-ink-muted">Clinical Skin Triage</span>
+            <span className="block text-xs text-ink-muted">Skin Care Triage</span>
           </div>
         </div>
         <div className="ml-auto">
@@ -584,11 +584,11 @@ export function AuthScreen({
               />
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold">
-                  Backend server offline on port 8000
+                  Clinical service is currently offline
                 </p>
-                <code className="mt-1 block break-all font-mono text-xs opacity-95">
-                  PYTHONPATH=backend uvicorn app.main:app --reload --port 8000
-                </code>
+                <p className="mt-0.5 text-xs opacity-95">
+                  Make sure the service is running, then reconnect.
+                </p>
               </div>
             </div>
             {onRetryHealth && (
@@ -628,7 +628,7 @@ export function AuthScreen({
 
             {/* Interactive Clinical Showcase sits below form on mobile and left column on desktop */}
             <aside
-              aria-label="Interactive clinical capabilities showcase"
+              aria-label="Clinical features preview"
               className="clinical-brand-panel order-last flex flex-col justify-between p-6 sm:p-8 lg:order-first lg:col-span-6 lg:p-9"
             >
               <div>
@@ -645,14 +645,14 @@ export function AuthScreen({
                   Clinical skin triage built for Indian skin tones.
                 </h2>
                 <p className="mt-2 text-[13px] leading-relaxed text-white/90">
-                  Preview the deterministic safety gates, PMBJP generic price matching, and Monk phototype calibration before signing in.
+                  Private health profiles, personalized safety checks, and affordable generic alternatives in one place.
                 </p>
 
                 {/* Interactive Clinical Preview Switcher */}
                 <div className="mt-5 space-y-3">
                   <div
                     role="tablist"
-                    aria-label="Clinical preview switcher"
+                    aria-label="Feature preview"
                     className="clinical-segment grid w-full grid-cols-1 sm:grid-cols-3"
                   >
                     {SHOWCASE_TABS.map((item, idx) => {
@@ -691,55 +691,44 @@ export function AuthScreen({
                             aria-hidden="true"
                           />
                           <span className="font-heading text-sm font-bold text-ink">
-                            12-Gate Safety Engine
+                            Safety Screening
                           </span>
                         </div>
-                        <span className="clinical-badge clinical-badge-success tabular-nums">
-                          12/12 Active
+                        <span className="clinical-badge clinical-badge-info">
+                          Personalized
                         </span>
                       </div>
 
+                      <p className="text-xs leading-relaxed text-ink-secondary">
+                        Allergy, pregnancy, and medication safety checks run automatically before any care option is shown.
+                      </p>
+
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
-                          <span className="text-xs font-semibold text-ink">G4 · Red Flags</span>
-                          <span className="clinical-badge clinical-badge-success">Clear</span>
-                        </div>
-                        <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
-                          <span className="text-xs font-semibold text-ink">G6 · Pregnancy</span>
-                          <span className="clinical-badge clinical-badge-warning">Filtered</span>
-                        </div>
-                        <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
-                          <span className="text-xs font-semibold text-ink">G7 · Drug Allergy</span>
+                          <span className="text-xs font-semibold text-ink">Drug Allergies</span>
                           <span className="clinical-badge clinical-badge-danger">Blocked</span>
                         </div>
                         <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
-                          <span className="text-xs font-semibold text-ink">G10 · Face Site</span>
-                          <span className="clinical-badge clinical-badge-info">Non-Steroid</span>
+                          <span className="text-xs font-semibold text-ink">Pregnancy & Nursing</span>
+                          <span className="clinical-badge clinical-badge-warning">Screened</span>
                         </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-ink-secondary">Deterministic guardrail coverage</span>
-                          <span className="font-mono font-semibold text-success-text tabular-nums">
-                            100%
-                          </span>
+                        <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
+                          <span className="text-xs font-semibold text-ink">Medication Conflicts</span>
+                          <span className="clinical-badge clinical-badge-info">Checked</span>
                         </div>
-                        <div className="clinical-meter-track">
-                          <div
-                            className="clinical-meter-fill clinical-meter-fill-success"
-                            style={{ width: "100%" }}
-                          />
+                        <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
+                          <span className="text-xs font-semibold text-ink">Sensitive Areas</span>
+                          <span className="clinical-badge clinical-badge-success">Protected</span>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  {showcaseTab === "pmbjp" && (
+                  {showcaseTab === "savings" && (
                     <div
-                      id="showcase-panel-pmbjp"
+                      id="showcase-panel-savings"
                       role="tabpanel"
-                      aria-labelledby="showcase-tab-pmbjp"
+                      aria-labelledby="showcase-tab-savings"
                       className="clinical-bento space-y-3.5 p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -749,7 +738,7 @@ export function AuthScreen({
                             aria-hidden="true"
                           />
                           <span className="font-heading text-sm font-bold text-ink">
-                            Jan Aushadhi (PMBJP)
+                            Jan Aushadhi Savings
                           </span>
                         </div>
                         <span className="clinical-badge clinical-badge-solid-success tabular-nums">
@@ -759,7 +748,7 @@ export function AuthScreen({
 
                       <div className="grid grid-cols-2 gap-2.5">
                         <div className="clinical-well p-3">
-                          <p className="text-xs font-medium text-ink-muted">Branded Rx Avg</p>
+                          <p className="text-xs font-medium text-ink-muted">Branded Cream</p>
                           <p className="mt-1 font-mono text-base font-semibold text-ink-secondary line-through tabular-nums">
                             ₹148
                           </p>
@@ -768,25 +757,20 @@ export function AuthScreen({
                           </p>
                         </div>
                         <div className="clinical-kpi-card clinical-kpi-card-success p-3">
-                          <p className="text-xs font-semibold text-success-text">PMBJP Generic</p>
+                          <p className="text-xs font-semibold text-success-soft-fg">Jan Aushadhi</p>
                           <p className="mt-1 font-mono text-lg font-bold text-success-text tabular-nums">
                             ₹28
                           </p>
                           <p className="mt-0.5 text-xs text-ink-secondary">
-                            Exact salt match
+                            Same active medicine
                           </p>
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-ink-secondary">
-                            Gates G1–G3 chemical & vehicle verified
-                          </span>
-                          <span className="font-mono font-semibold text-success-text tabular-nums">
-                            -81% MRP
-                          </span>
-                        </div>
+                        <p className="text-xs text-ink-secondary">
+                          Compare ₹148 brand prices against ₹28 generic alternatives with verified active ingredients.
+                        </p>
                         <div className="clinical-meter-track">
                           <div
                             className="clinical-meter-fill clinical-meter-fill-success"
@@ -797,11 +781,11 @@ export function AuthScreen({
                     </div>
                   )}
 
-                  {showcaseTab === "monk" && (
+                  {showcaseTab === "tones" && (
                     <div
-                      id="showcase-panel-monk"
+                      id="showcase-panel-tones"
                       role="tabpanel"
-                      aria-labelledby="showcase-tab-monk"
+                      aria-labelledby="showcase-tab-tones"
                       className="clinical-bento space-y-3.5 p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -811,11 +795,11 @@ export function AuthScreen({
                             aria-hidden="true"
                           />
                           <span className="font-heading text-sm font-bold text-ink">
-                            Monk Skin Calibration
+                            All Skin Tones
                           </span>
                         </div>
-                        <span className="clinical-badge clinical-badge-info tabular-nums">
-                          Monk 1–10 · Fitz I–VI
+                        <span className="clinical-badge clinical-badge-info">
+                          Monk Scale 1–10
                         </span>
                       </div>
 
@@ -833,33 +817,13 @@ export function AuthScreen({
                         ))}
                       </div>
 
-                      <div className="clinical-kpi-card p-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-ink">
-                            Example Baseline: Monk 6 · Fitzpatrick IV
-                          </span>
-                          <span className="font-mono text-xs font-semibold text-primary-text tabular-nums">
-                            G12 Active
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-ink-secondary">
-                          Neutral porcelain capture surface + CLAHE contrast normalization prevent tint bias on lesions.
+                      <div className="clinical-well p-3">
+                        <p className="text-xs font-semibold text-ink">
+                          Calibrated across light to deep skin tones
                         </p>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-ink-secondary">Indian phototype calibration</span>
-                          <span className="font-mono font-semibold text-primary-text tabular-nums">
-                            94%
-                          </span>
-                        </div>
-                        <div className="clinical-meter-track">
-                          <div
-                            className="clinical-meter-fill"
-                            style={{ width: "94%" }}
-                          />
-                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                          Neutral surfaces prevent background color cast so lesion photos and tone selections stay accurate.
+                        </p>
                       </div>
                     </div>
                   )}
@@ -867,7 +831,7 @@ export function AuthScreen({
               </div>
 
               <p className="mt-6 border-t border-white/20 pt-4 text-xs leading-relaxed text-white/90">
-                Decision-support prototype for educational triage — not a substitute for an in-person dermatologist.
+                Educational skin triage support — not a substitute for an in-person dermatologist.
               </p>
             </aside>
           </div>
@@ -875,7 +839,7 @@ export function AuthScreen({
       </main>
 
       <footer className="mt-8 text-center text-xs text-ink-muted">
-        Nidaan-Rx v2.0 · Session-Scoped Auth · Private Clinical Workspace
+        Nidaan-Rx · Private Clinical Workspace
       </footer>
     </div>
   );
