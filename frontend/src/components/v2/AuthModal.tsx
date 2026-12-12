@@ -96,8 +96,8 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        <div className="flex items-start gap-3 pr-12">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-well border border-primary-soft-border bg-primary-soft text-primary-text">
+        <div className="clinical-hero-panel flex items-start gap-3 p-4 pr-14">
+          <div className="upload-slot flex h-11 w-11 shrink-0 items-center justify-center rounded-well">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>

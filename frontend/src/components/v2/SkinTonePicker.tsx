@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useRef } from "react";
-import { AlertCircle, Sun } from "lucide-react";
+import { AlertCircle, CheckCircle2, Sun } from "lucide-react";
 import { MONK_SWATCHES, SUN_REACTIONS } from "@/lib/constants";
 
 interface SkinTonePickerProps {
@@ -64,8 +64,10 @@ export function SkinTonePicker({
     }
   };
 
+  const isCalibrated = Boolean(monkTone && fitzpatrickTone);
+
   return (
-    <section aria-labelledby={headingId} className="clinical-card p-5 sm:p-7 space-y-6">
+    <section aria-labelledby={headingId} className="clinical-bento space-y-6 p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3.5">
           <div className="upload-slot flex h-10 w-10 shrink-0 items-center justify-center rounded-well">
@@ -76,65 +78,83 @@ export function SkinTonePicker({
               Skin Tone Calibration
             </h2>
             <p className="mt-0.5 text-[13px] text-ink-secondary">
-              Compare the swatches below against the{" "}
+              Compare the continuous Monk spectrum against the{" "}
               <strong className="font-semibold text-ink">inside of your forearm</strong> in daylight.
             </p>
           </div>
         </div>
 
         <span
-          className={`clinical-badge tabular-nums ${
-            monkTone && fitzpatrickTone ? "clinical-badge-info" : "clinical-badge-neutral"
+          className={`clinical-badge max-w-full whitespace-normal text-left tabular-nums sm:whitespace-nowrap ${
+            isCalibrated ? "clinical-badge-info" : "clinical-badge-neutral"
           }`}
         >
-          {monkTone && fitzpatrickTone
-            ? `Monk ${monkTone} · Fitzpatrick ${FITZ_ROMAN[fitzpatrickTone] || fitzpatrickTone}`
-            : "Not selected yet"}
+          {isCalibrated && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+          {isCalibrated
+            ? `Fitzpatrick ${FITZ_ROMAN[fitzpatrickTone!] || fitzpatrickTone} · Monk ${monkTone} · CLAHE normalization active`
+            : "Select forearm tone & sun reaction"}
         </span>
       </div>
 
-      <div
-        role="radiogroup"
-        aria-label="Monk Skin Tone scale 1 to 10"
-        className="grid grid-cols-5 gap-2.5 sm:grid-cols-10"
-      >
-        {MONK_SWATCHES.map((sw, idx) => {
-          const active = monkTone === sw.tone;
-          const useDarkInk = sw.tone <= 6;
-          return (
-            <button
-              key={sw.tone}
-              ref={(el) => {
-                swatchRefs.current[idx] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              tabIndex={active || (monkTone === null && idx === 0) ? 0 : -1}
-              onClick={() => handleSelectMonk(sw.tone)}
-              onKeyDown={(e) => handleSwatchKeyDown(e, idx)}
-              style={{ backgroundColor: sw.hex }}
-              className={`relative flex h-12 min-w-[44px] w-full cursor-pointer flex-col items-center justify-center rounded-well text-xs font-semibold tabular-nums transition-[transform,box-shadow] duration-150 ${
-                useDarkInk ? "text-[#1A120B]" : "text-white"
-              } ${
-                active
-                  ? "ring-2 ring-primary ring-offset-2 ring-offset-surface shadow-xs"
-                  : "ring-1 ring-line-control clinical-hover-lift"
-              }`}
-              aria-label={`Monk Skin Tone ${sw.tone} of 10`}
-            >
-              <span>{sw.tone}</span>
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className={`mt-0.5 h-1 w-3 rounded-full ${
-                    useDarkInk ? "bg-[#1A120B]" : "bg-white"
-                  }`}
-                />
-              )}
-            </button>
-          );
-        })}
+      {/* Continuous Tactile 10-Swatch Spectrum Bar */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-[11px] font-medium text-ink-muted">
+          <span>Monk 1 (Lightest)</span>
+          <span>Continuous Spectrum</span>
+          <span>Monk 10 (Deepest)</span>
+        </div>
+
+        <div
+          role="radiogroup"
+          aria-label="Monk Skin Tone scale 1 to 10"
+          className="grid grid-cols-5 gap-y-2 rounded-well border border-line-control bg-surface-subtle p-1 sm:grid-cols-10 sm:gap-y-0"
+        >
+          {MONK_SWATCHES.map((sw, idx) => {
+            const active = monkTone === sw.tone;
+            const useDarkInk = sw.tone <= 6;
+
+            const cornerClass = [
+              idx === 0 ? "rounded-l-input" : "",
+              idx === 4 ? "rounded-r-input sm:rounded-r-none" : "",
+              idx === 5 ? "rounded-l-input sm:rounded-l-none" : "",
+              idx === 9 ? "rounded-r-input" : "",
+            ].join(" ");
+
+            return (
+              <button
+                key={sw.tone}
+                ref={(el) => {
+                  swatchRefs.current[idx] = el;
+                }}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                tabIndex={active || (monkTone === null && idx === 0) ? 0 : -1}
+                onClick={() => handleSelectMonk(sw.tone)}
+                onKeyDown={(e) => handleSwatchKeyDown(e, idx)}
+                style={{ backgroundColor: sw.hex }}
+                className={`relative flex h-12 min-w-[44px] w-full cursor-pointer flex-col items-center justify-center text-xs font-semibold tabular-nums transition-[transform,box-shadow] duration-150 ${
+                  useDarkInk ? "text-[#1A120B]" : "text-white"
+                } ${
+                  active
+                    ? "z-10 scale-[1.04] rounded-input ring-2 ring-primary ring-offset-2 ring-offset-surface shadow-sm"
+                    : `${cornerClass} clinical-hover-lift`
+                }`}
+                aria-label={`Monk Skin Tone ${sw.tone} of 10`}
+              >
+                <span>{sw.tone}</span>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 h-1 w-3.5 rounded-full ${
+                      useDarkInk ? "bg-[#1A120B]" : "bg-white"
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div role="group" aria-labelledby={sunGroupId} className="border-t border-line pt-5">

@@ -1,16 +1,19 @@
 "use client";
 
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
+  Activity,
   AlertOctagon,
   AlertTriangle,
   CalendarClock,
   CheckCircle2,
   Clock,
   Eye,
+  FolderKanban,
   Loader2,
   Minus,
   Plus,
+  Search,
   ShieldAlert,
   Trash2,
   TrendingDown,
@@ -34,6 +37,15 @@ interface CasesHistoryViewProps {
   onCaseDeleted?: (caseId: string) => void;
   onCasesRefresh?: () => void;
 }
+
+type CaseStatusFilter = "all" | "hard_stop" | "escalated" | "improving";
+
+const FILTER_OPTIONS: Array<{ value: CaseStatusFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "hard_stop", label: "Hard Stop" },
+  { value: "escalated", label: "Escalated" },
+  { value: "improving", label: "Improving" },
+];
 
 const TREND_OPTIONS: Array<{
   value: FollowUpTrendValue;
@@ -130,6 +142,98 @@ function CaseStatusBadge({ c }: { c: CaseSummary }) {
   );
 }
 
+function TrajectoryMeter({
+  title,
+  baseline,
+  latest,
+  latestDay,
+  hasFollowup,
+  toneWhenBaseline,
+}: {
+  title: string;
+  baseline: number;
+  latest: number;
+  latestDay: number | null;
+  hasFollowup: boolean;
+  toneWhenBaseline: "primary" | "warning";
+}) {
+  const delta = latest - baseline;
+  const baselinePct = Math.min(100, Math.max(0, (baseline / 10) * 100));
+  const latestPct = Math.min(100, Math.max(0, (latest / 10) * 100));
+
+  const latestFillClass = hasFollowup
+    ? delta < 0
+      ? "clinical-meter-fill-success"
+      : delta > 0
+      ? "clinical-meter-fill-danger"
+      : toneWhenBaseline === "warning"
+      ? "clinical-meter-fill-warning"
+      : ""
+    : toneWhenBaseline === "warning"
+    ? "clinical-meter-fill-warning"
+    : "";
+
+  return (
+    <div className="rounded-input border border-line bg-surface p-3.5 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-ink">{title}</span>
+        {hasFollowup ? (
+          <span
+            className={`clinical-badge font-mono text-[11px] tabular-nums ${
+              delta < 0
+                ? "clinical-badge-success"
+                : delta > 0
+                ? "clinical-badge-danger"
+                : "clinical-badge-neutral"
+            }`}
+          >
+            {delta < 0 ? (
+              <TrendingDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+            ) : delta > 0 ? (
+              <TrendingUp className="h-3 w-3 shrink-0" aria-hidden="true" />
+            ) : (
+              <Minus className="h-3 w-3 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {delta === 0 ? "No change" : `${delta > 0 ? `+${delta}` : delta} pts`}
+            </span>
+          </span>
+        ) : (
+          <span className="clinical-badge clinical-badge-neutral text-[11px]">Baseline</span>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[11px] text-ink-muted tabular-nums">
+          <span>Day 0 baseline</span>
+          <span className="font-mono font-semibold">{baseline}/10</span>
+        </div>
+        <div className="clinical-meter-track h-1.5">
+          <div
+            className="clinical-meter-fill bg-ink-muted/65"
+            style={{ width: `${baselinePct}%` }}
+          />
+        </div>
+      </div>
+
+      {hasFollowup && (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-ink tabular-nums">
+            <span>Day {latestDay} check-in</span>
+            <span className="font-mono font-bold text-primary-text">{latest}/10</span>
+          </div>
+          <div className="clinical-meter-track">
+            <div
+              className={`clinical-meter-fill ${latestFillClass}`}
+              style={{ width: `${latestPct}%` }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CasesHistoryView({
   cases,
   isAuthenticated,
@@ -142,6 +246,10 @@ export function CasesHistoryView({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Dashboard search & filter state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<CaseStatusFilter>("all");
 
   // Follow-up form state
   const [formOpen, setFormOpen] = useState(false);
@@ -159,12 +267,52 @@ export function CasesHistoryView({
   const lastFocusedRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
 
+  const searchId = useId();
   const drawerTitleId = useId();
   const dayId = useId();
   const trendLabelId = useId();
   const itchId = useId();
   const painId = useId();
   const notesId = useId();
+
+  const kpis = useMemo(() => {
+    const total = cases.length;
+    const hardStops = cases.filter((c) => c.escalation_hard_stop).length;
+    const escalated = cases.filter((c) => Boolean(c.longitudinal_escalated)).length;
+    const improving = cases.filter(
+      (c) =>
+        (c.followup_count ?? 0) > 0 &&
+        c.latest_followup_trend === "improving" &&
+        !c.longitudinal_escalated &&
+        !c.escalation_hard_stop
+    ).length;
+    return { total, hardStops, escalated, improving };
+  }, [cases]);
+
+  const filteredCases = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return cases.filter((c) => {
+      if (statusFilter === "hard_stop" && !c.escalation_hard_stop) return false;
+      if (statusFilter === "escalated" && !c.longitudinal_escalated) return false;
+      if (
+        statusFilter === "improving" &&
+        !((c.followup_count ?? 0) > 0 && c.latest_followup_trend === "improving")
+      ) {
+        return false;
+      }
+
+      if (!q) return true;
+      const haystack = [
+        c.case_id,
+        c.top_condition_name ?? "",
+        c.top_condition_id ?? "",
+        c.latest_followup_trend ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [cases, searchQuery, statusFilter]);
 
   const closeDrawer = useCallback(() => {
     setSelectedId(null);
@@ -346,16 +494,62 @@ export function CasesHistoryView({
     detail?.created_at || selectedSummary?.created_at
   );
 
+  const followupsList = detail?.followups || [];
+  const latestFu = followupsList.length > 0 ? followupsList[followupsList.length - 1] : null;
+  const baselineItch = detail?.case_context?.itch_score ?? 0;
+  const baselinePain = detail?.case_context?.pain_burning_score ?? 0;
+  const latestItch = latestFu?.itch_score ?? baselineItch;
+  const latestPain = latestFu?.pain_burning_score ?? baselinePain;
+
   return (
     <>
-      <div className="space-y-5">
-        <div>
-          <h1 className="text-[28px] sm:text-[32px] font-bold leading-[1.2] tracking-[-0.025em] text-ink">
-            Your Private Cases & Follow-Ups
-          </h1>
-          <p className="mt-1.5 max-w-[72ch] text-sm leading-relaxed text-ink-secondary">
-            Open any saved case to log Day 7 / Day 14 recovery check-ins and run Gate 8 longitudinal escalation checks.
-          </p>
+      <div className="space-y-6">
+        {/* Studio Header */}
+        <section className="clinical-hero-panel p-5 sm:p-6">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h1 className="text-[28px] sm:text-[32px] font-bold leading-[1.2] tracking-[-0.025em] text-ink">
+                Longitudinal Cases & Follow-Up Vault
+              </h1>
+              <p className="mt-1.5 max-w-[72ch] text-sm leading-relaxed text-ink-secondary">
+                Open any saved case to inspect its clinical dossier, log Day 7 / Day 14 recovery check-ins, and run Gate 8 longitudinal escalation checks.
+              </p>
+            </div>
+            <span className="clinical-badge clinical-badge-info bg-surface self-start lg:self-center">
+              <FolderKanban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="tabular-nums">
+                {cases.length} saved record{cases.length === 1 ? "" : "s"}
+              </span>
+            </span>
+          </div>
+        </section>
+
+        {/* 4-Tile Clinical KPI Strip */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="clinical-kpi-card">
+            <p className="text-xs font-semibold text-ink-secondary">Total Cases</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
+              {kpis.total}
+            </p>
+          </div>
+          <div className="clinical-kpi-card clinical-kpi-card-success">
+            <p className="text-xs font-semibold text-success-soft-fg">Improving</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-success-text tabular-nums">
+              {kpis.improving}
+            </p>
+          </div>
+          <div className="clinical-kpi-card clinical-kpi-card-warning">
+            <p className="text-xs font-semibold text-warning-text">Gate-8 Escalated</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-warning-text tabular-nums">
+              {kpis.escalated}
+            </p>
+          </div>
+          <div className="clinical-kpi-card clinical-kpi-card-danger">
+            <p className="text-xs font-semibold text-danger-text">Hard Stops</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-danger-text tabular-nums">
+              {kpis.hardStops}
+            </p>
+          </div>
         </div>
 
         {listError && (
@@ -368,7 +562,53 @@ export function CasesHistoryView({
           </div>
         )}
 
-        <section className="clinical-card p-4 sm:p-6">
+        {/* Cases Dashboard Panel */}
+        <section className="clinical-bento p-4 sm:p-6 space-y-5">
+          {cases.length > 0 && (
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative w-full lg:max-w-sm">
+                <label htmlFor={searchId} className="sr-only">
+                  Search cases by ID or condition
+                </label>
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                />
+                <input
+                  id={searchId}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search Case ID (NRX-...) or condition..."
+                  className="clinical-input pl-10"
+                />
+              </div>
+
+              <div
+                role="group"
+                aria-label="Filter cases by clinical status"
+                className="clinical-segment grid w-full grid-cols-2 sm:inline-grid sm:w-auto sm:grid-cols-4"
+              >
+                {FILTER_OPTIONS.map((opt) => {
+                  const active = statusFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setStatusFilter(opt.value)}
+                      className={`clinical-segment-item whitespace-nowrap ${
+                        active ? "is-active" : ""
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {cases.length === 0 ? (
             <div className="py-12 text-center">
               <Clock className="mx-auto h-7 w-7 text-ink-muted" aria-hidden="true" />
@@ -379,11 +619,27 @@ export function CasesHistoryView({
                 Complete a clinical assessment to store its report, safety audit log, and follow-up timeline here.
               </p>
             </div>
+          ) : filteredCases.length === 0 ? (
+            <div className="clinical-well py-10 px-4 text-center space-y-3">
+              <p className="text-sm font-semibold text-ink">
+                No cases match your current search or filter
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setStatusFilter("all");
+                }}
+                className="clinical-btn clinical-btn-outline text-xs"
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
             <>
               {/* Mobile Card Stack (< md) */}
               <div className="space-y-3 md:hidden">
-                {cases.map((c) => {
+                {filteredCases.map((c) => {
                   const shortDate = formatDateLabel(c.created_at, { dateStyle: "medium" });
                   const conditionLabel =
                     c.top_condition_name || c.top_condition_id || "Pending condition";
@@ -480,7 +736,7 @@ export function CasesHistoryView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
-                    {cases.map((c) => {
+                    {filteredCases.map((c) => {
                       const shortDate = formatDateLabel(c.created_at, { dateStyle: "medium" });
                       return (
                         <tr
@@ -635,7 +891,7 @@ export function CasesHistoryView({
               {detail && (
                 <>
                   {/* Longitudinal Follow-Up Tracker (Gate 8) */}
-                  <section className="clinical-card p-5 space-y-4">
+                  <section className="clinical-bento p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-well border border-primary-soft-border bg-primary-soft text-primary-text">
@@ -671,6 +927,39 @@ export function CasesHistoryView({
                       </button>
                     </div>
 
+                    {/* Symptom Trajectory Comparison (Day 0 vs Latest Check-In) */}
+                    <div className="clinical-well p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
+                          <Activity className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                          <span>Symptom Trajectory Comparison</span>
+                        </span>
+                        <span className="text-[11px] font-medium text-ink-muted tabular-nums">
+                          {latestFu
+                            ? `Day 0 baseline → Day ${latestFu.followup_day}`
+                            : "Log a Day 7 or Day 14 check-in to compare"}
+                        </span>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <TrajectoryMeter
+                          title="Itch score"
+                          baseline={baselineItch}
+                          latest={latestItch}
+                          latestDay={latestFu?.followup_day ?? null}
+                          hasFollowup={Boolean(latestFu)}
+                          toneWhenBaseline="primary"
+                        />
+                        <TrajectoryMeter
+                          title="Pain / burning score"
+                          baseline={baselinePain}
+                          latest={latestPain}
+                          latestDay={latestFu?.followup_day ?? null}
+                          hasFollowup={Boolean(latestFu)}
+                          toneWhenBaseline="warning"
+                        />
+                      </div>
+                    </div>
+
                     {/* Timeline */}
                     <div className="space-y-3 border-l-2 border-line-strong pl-4">
                       <div className="clinical-well relative px-3.5 py-3">
@@ -681,13 +970,12 @@ export function CasesHistoryView({
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-bold text-ink">Day 0 · Initial Triage</span>
                           <span className="font-mono text-xs text-ink-secondary tabular-nums">
-                            Itch {detail.case_context?.itch_score ?? 0}/10 · Pain{" "}
-                            {detail.case_context?.pain_burning_score ?? 0}/10
+                            Itch {baselineItch}/10 · Pain {baselinePain}/10
                           </span>
                         </div>
                       </div>
 
-                      {(detail.followups || []).map((fu) => (
+                      {followupsList.map((fu) => (
                         <div
                           key={fu.followup_id}
                           className={`relative rounded-well border px-3.5 py-3 ${

@@ -204,7 +204,7 @@ export function PhotoUploader({
   const hasQualityWarnings = Boolean(qualityReports?.some((r) => r.passed === false));
 
   return (
-    <section aria-labelledby={headingId} className="clinical-card p-5 sm:p-7">
+    <section aria-labelledby={headingId} className="clinical-bento p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3.5">
         <div className="flex items-start gap-3.5">
           <div className="upload-slot flex h-10 w-10 shrink-0 items-center justify-center rounded-well">
@@ -213,14 +213,14 @@ export function PhotoUploader({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 id={headingId} className="text-[17px] font-bold tracking-tight text-ink">
-                Lesion Photographs
+                Photo Capture Studio
               </h2>
-              <span className="clinical-badge clinical-badge-neutral tabular-nums">
-                {filledCount} of 3
+              <span className="clinical-badge clinical-badge-neutral font-mono tabular-nums">
+                {filledCount}/3 views
               </span>
             </div>
             <p className="mt-0.5 text-[13px] leading-relaxed text-ink-secondary">
-              Upload 1–3 clear daylight close-ups. Supports JPG, PNG, WebP, and HEIC.
+              Frame 1–3 clear daylight views (macro close-up, regional context, 45° angle). Supports JPG, PNG, WebP, and HEIC.
             </p>
           </div>
         </div>
@@ -241,7 +241,7 @@ export function PhotoUploader({
         </button>
       </div>
 
-      {/* Mobile: 2+1 compact layout (~290px total); Desktop: balanced 3-column grid */}
+      {/* Mobile: 2+1 compact layout (~290px total); Desktop: balanced 3-column viewfinder studio */}
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         {SLOT_META.map((meta, idx) => {
           const file = slots[idx];
@@ -253,6 +253,7 @@ export function PhotoUploader({
           const attn = apiPos != null ? attentionWeights?.[apiPos] : undefined;
           const qPassed = qReport ? qReport.passed !== false : undefined;
           const isPrimarySlot = idx === 0;
+          const isDragging = dragIndex === idx;
 
           return (
             <div
@@ -268,8 +269,10 @@ export function PhotoUploader({
                 handleMultiPick(idx, e.dataTransfer.files);
               }}
               className={`clinical-dropzone group relative overflow-hidden ${
-                isPrimarySlot ? "col-span-2 sm:col-span-1" : "col-span-1"
-              } ${dragIndex === idx ? "is-dragover" : file ? "is-filled" : ""}`}
+                !file ? "viewfinder-corners" : ""
+              } ${isPrimarySlot ? "col-span-2 sm:col-span-1" : "col-span-1"} ${
+                isDragging ? "is-dragover is-active" : file ? "is-filled" : ""
+              }`}
             >
               <input
                 ref={(el) => {
@@ -289,7 +292,7 @@ export function PhotoUploader({
               {file ? (
                 <div className="flex flex-col">
                   <div
-                    className={`relative w-full overflow-hidden bg-surface-muted ${
+                    className={`viewfinder-corners is-filled relative w-full overflow-hidden bg-surface-muted ${
                       isPrimarySlot ? "aspect-[16/10] sm:aspect-[4/3]" : "aspect-[4/3]"
                     }`}
                   >
@@ -320,7 +323,7 @@ export function PhotoUploader({
                       </div>
                     )}
 
-                    <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-1 bg-gradient-to-b from-black/60 via-black/25 to-transparent p-1.5">
+                    <div className="relative z-10 flex items-start justify-between gap-1 bg-gradient-to-b from-black/65 via-black/25 to-transparent p-2">
                       <span className="mt-1 ml-1 max-w-[calc(100%-52px)] truncate rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                         {meta.label}
                       </span>
@@ -338,19 +341,19 @@ export function PhotoUploader({
                   <div className="space-y-1.5 px-3 py-1.5">
                     <div className="flex items-center justify-between gap-2">
                       {qPassed === true && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-success-text">
+                        <span className="clinical-badge clinical-badge-success px-2 py-0.5 text-[11px]">
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           Verified
                         </span>
                       )}
                       {qPassed === false && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-warning-text">
+                        <span className="clinical-badge clinical-badge-warning px-2 py-0.5 text-[11px]">
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           Retake
                         </span>
                       )}
                       {qPassed === undefined && (
-                        <span className="truncate text-xs text-ink-secondary">
+                        <span className="truncate font-mono text-[11px] font-medium text-ink-secondary">
                           {file.name.split(".").pop()?.toUpperCase() || "IMG"} ready
                         </span>
                       )}
@@ -369,14 +372,14 @@ export function PhotoUploader({
                     {attn != null && (
                       <div className="space-y-1 pb-1">
                         <div className="flex items-center justify-between text-[11px] text-ink-secondary">
-                          <span>View weight</span>
+                          <span>MIL attention</span>
                           <span className="font-mono font-semibold text-primary-text tabular-nums">
                             {(attn * 100).toFixed(1)}%
                           </span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                        <div className="clinical-meter-track h-1.5">
                           <div
-                            className="h-full rounded-full bg-primary"
+                            className="clinical-meter-fill"
                             style={{ width: `${Math.min(100, attn * 100)}%` }}
                           />
                         </div>
@@ -388,8 +391,8 @@ export function PhotoUploader({
                 <button
                   type="button"
                   onClick={() => inputsRef.current[idx]?.click()}
-                  className={`flex w-full cursor-pointer flex-col items-center justify-center p-3.5 text-center ${
-                    isPrimarySlot ? "min-h-[136px] sm:aspect-[4/3]" : "min-h-[132px] sm:aspect-[4/3]"
+                  className={`flex w-full cursor-pointer flex-col items-center justify-center p-4 text-center ${
+                    isPrimarySlot ? "min-h-[144px] sm:aspect-[4/3]" : "min-h-[136px] sm:aspect-[4/3]"
                   }`}
                 >
                   <div className="clinical-hover-lift flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-primary-text shadow-xs transition-transform duration-150">
@@ -398,7 +401,7 @@ export function PhotoUploader({
                   <p className="mt-2.5 text-[13px] font-semibold text-ink">
                     {meta.label}
                     {isPrimarySlot && (
-                      <span className="ml-1.5 text-[11px] font-medium text-primary-text">
+                      <span className="ml-1.5 text-[11px] font-semibold text-primary-text">
                         · Required
                       </span>
                     )}

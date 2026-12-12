@@ -1,0 +1,24 @@
+{
+  "deployment_status": "offline_only_candidate_not_promoted",
+  "current_g4b": {
+    "inputs": "Stage-2 Bayesian canonical posteriors",
+    "condition": "Top two predictions belong to different Tier-1 families AND (posterior margin < 0.15 OR top posterior < 0.50)",
+    "action": "WARN; adds close-differential guidance; not a universal abstention hard stop",
+    "ood_behavior": "Existing OOD flag triggers G4 hard stop separately"
+  },
+  "candidate_joint_selector": {
+    "checkpoint": "v2.pt",
+    "inputs": ["Stage-1 max canonical softmax probability", "Stage-1 top1 minus top2 probability margin", "negative Mahalanobis distance"],
+    "score": "mean((inputs - validation_mean) / validation_std)",
+    "configuration": "locked_validation_config.json",
+    "abstain_when": "score < selected validation threshold",
+    "threshold_at_40_percent_validation_coverage": 0.22945623099803925,
+    "test_accepted": 437,
+    "test_total": 1042,
+    "test_top1": 0.9107551487414187,
+    "required_future_integration": "Carry a separate selective-deferral flag from inference into safety evaluation, suppress treatment cards and return dermatologist referral; do not substitute Stage-1 score for Stage-2 posterior margin",
+    "restriction": "Thresholds are tied to the unpromoted v2 model and must not be applied to current production"
+  },
+  "certification_scope": "Zero cross-split embedding pairs above 0.985; not proof of patient independence or absence of pretraining overlap",
+  "evaluation_provenance": "Candidate and clean boosted reference evaluated once after validation selection. The original unboosted recipe was rerun unchanged after its first result serialization failed; no test feedback was used to change training. Historical model was also evaluated by the requested audit."
+}

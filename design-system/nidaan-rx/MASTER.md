@@ -154,6 +154,16 @@ All component classes live in `@layer components` so Tailwind utilities (`p-*`, 
 | `.clinical-card` | Primary elevated content card (`20px` radius, hairline border, mineral shadow) |
 | `.clinical-well` | Secondary inset container (`16px` radius, `--s-surface-subtle`, zero drop shadow) |
 | `.clinical-card-highlight` | Emphasized selection/top-match panel (`--s-primary-soft` + soft border) |
+| `.clinical-canvas-bg` | Wide-studio dot-grid (`24px`) + subtle atmospheric cerulean/emerald radial backdrop |
+| `.clinical-studio-container` | Wide asymmetric clinical studio container (`max-width: 1220px`, centered) |
+| `.clinical-bento` | Crisp architectural studio panel (`16px` radius, specular hairline, `--shadow-xs`) |
+| `.clinical-hero-panel` | Soft teal-mineral clinical banner (`20px` radius) for studio headers & summaries |
+| `.clinical-telemetry-rail` | Sticky diagnostic context/telemetry rail (`16px` radius, `--s-surface-subtle`, `--s-line-strong`) |
+| `.clinical-kpi-card` (+ `-success` / `-warning` / `-danger`) | Crisp metric strip tile (`12px` radius) with `3px` semantic left accent bar |
+| `.clinical-segment` / `.clinical-segment-item` | Segmented toggle track & pill (`min-height: 44px`, `--ease-out`, `scale(0.97)` press) |
+| `.body-zone-silhouette` / `.body-zone-path` | Interactive SVG anatomical body map silhouette & clickable/focusable regions (`>= 3:1` stroke, pointer-gated hover, `.is-active` / `[aria-pressed="true"]`) |
+| `.viewfinder-corners` | Dermatoscope camera L-bracket corners (`::after` overlay; `.is-dragover` / `.is-active` / `.is-filled`) |
+| `.clinical-meter-track` / `.clinical-meter-fill` (+ `-success` / `-warning` / `-danger`) | Smooth `--ease-out` posterior/attention meter with `@starting-style` sweep & reduced-motion fallback |
 | `.clinical-btn` | Base button (`min-height: 44px`, pill radius, Emil `--ease-out` press `scale(0.97)`) |
 | `.clinical-btn-compact` | Compact `36px` height modifier for dense table/inline actions only |
 | `.clinical-btn-primary` / `-cta` / `-secondary` / `-outline` / `-ghost` / `-warning` / `-danger` / `-danger-soft` | Semantic button variants (all `>= 4.5:1`) |
@@ -189,9 +199,9 @@ All component classes live in `@layer components` so Tailwind utilities (`p-*`, 
 
 ### Spacing & Layout Rhythm
 - **4px / 8px Base System:** `--space-1` (`4px`) through `--space-12` (`48px`).
-- **Containers:** Workbench `max-w-[820px]`, Header `max-w-5xl`, Auth split `max-w-4xl`, Drawer `max-w-2xl`.
+- **Containers (Wide Asymmetric Clinical Studio):** Primary workbench/studio `max-w-[1220px]` (`.clinical-studio-container`) with asymmetric 12-column split (`lg:col-span-7` + `lg:col-span-5` or `lg:col-span-8` + `lg:col-span-4` sticky `.clinical-telemetry-rail`) over `.clinical-canvas-bg`; Header `max-w-[1220px]`, Auth split `max-w-5xl`, Drawer `max-w-2xl`.
 - **Sticky & Dock Clearance:** `html` sets `scroll-padding-top: 84px` and `scroll-padding-bottom: 96px` so keyboard focus never hides behind `.clinical-header` or `.clinical-dock` (WCAG 2.2 Focus Not Obscured).
-- **Card Elevation Separation (Anti-Flatness Rule):** Use `.clinical-card` (`20px` radius, `p-6 sm:p-7`) strictly for primary sections; use `.clinical-well` (`16px` radius, `p-4`, subtle surface, zero shadow) for nested blocks inside cards so sections do not visually compete at equal elevation.
+- **Texture & Elevation Separation (Anti-Flatness Rule):** Avoid stacking identical `rounded-card` white boxes vertically. Alternate `.clinical-hero-panel` for top clinical context, `.clinical-bento` for structured studio panels, `.clinical-telemetry-rail` for live sticky diagnostic summaries, `.clinical-kpi-card` (with `3px` semantic left bar) for metric strips, and `.clinical-well` (`16px` radius, zero drop shadow) for nested controls.
 
 ### Radius Hierarchy
 - `8px` (`--r-sm` / `rounded-control`): Small nested segmented buttons, delete icon buttons
@@ -232,7 +242,21 @@ Grounded in Emil Kowalski's design-engineering framework:
 
 ---
 
-## 6. Wave 2 Migration Cheat Sheet
+## 6. Wide Asymmetric Clinical Studio & Wave 2 Migration Cheat Sheet
+
+### Studio Atmosphere & Interactive Visual Tokens
+
+| Semantic Token(s) | Class(es) | Purpose |
+| --- | --- | --- |
+| `--s-grid-dot`, `--s-backdrop-glow-a`, `--s-backdrop-glow-b`, `--s-specular` | `.clinical-canvas-bg`, `.clinical-bento`, `.clinical-hero-panel` | Subtle `24px` dot-grid, soft cerulean/emerald edge glows, specular top hairline |
+| `--s-body-zone-fill`, `--s-body-zone-hover`, `--s-body-zone-active`, `--s-body-zone-stroke` | `.body-zone-path`, `.body-zone-silhouette` | Interactive anatomical SVG body regions (`>= 3:1` border, light & dark) |
+
+### Studio Architecture Guidance
+- **Wide Asymmetric Split (`.clinical-studio-container`, `max-w-[1220px]`):** Pair `.clinical-hero-panel` at top with an asymmetric 12-col studio grid (`lg:col-span-7` / `lg:col-span-8` primary `.clinical-bento` panels alongside a sticky `lg:col-span-5` / `lg:col-span-4` `.clinical-telemetry-rail`) over `.clinical-canvas-bg`, using `.clinical-kpi-card` (`-success` / `-warning` / `-danger`) for crisp metric strips.
+- **Interactive Body Map (`.body-zone-path`, `.body-zone-silhouette`):** Bind anatomical SVG regions with `role="button"` / `tabIndex={0}` (or `<button>`), `aria-pressed={active}`, `aria-label`, and `Enter`/`Space` activation; pointer hover is automatically gated (`@media (hover: hover) and (pointer: fine)`).
+- **Dermatoscope Viewfinder (`.viewfinder-corners`):** Apply to `PhotoUploader` camera frames alongside `.clinical-dropzone` (`.is-dragover` / `.is-filled`).
+- **Animated Telemetry Gauges (`.clinical-meter-track` + `.clinical-meter-fill`):** Use for Stage-1/Stage-2 probabilities, attention weights, and severity meters with `@starting-style` sweep and `prefers-reduced-motion` safety built in.
+- **Segmented Controls (`.clinical-segment` + `.clinical-segment-item`):** Use for crisp pill/segment transitions (`--ease-out`, `scale(0.97)` press).
 
 Replace hardcoded colors in `frontend/src/components/v2/*.tsx` using this mapping:
 

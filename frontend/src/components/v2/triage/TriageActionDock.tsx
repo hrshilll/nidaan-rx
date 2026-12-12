@@ -33,7 +33,7 @@ export function TriageActionDock({
 }: TriageActionDockProps) {
   if (step === 3) {
     return (
-      <div className="no-print clinical-card mt-6 flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
+      <div className="no-print clinical-bento mt-6 flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
         <button
           type="button"
           onClick={() => onBackToStep(2)}
@@ -54,8 +54,9 @@ export function TriageActionDock({
     );
   }
 
+  /* On desktop (>= lg), primary actions live inside the sticky LiveTelemetryRail */
   return (
-    <div className="no-print fixed inset-x-0 bottom-0 z-[var(--z-sticky)] border-t border-line bg-surface/92 px-4 py-3 backdrop-blur-md">
+    <div className="no-print fixed inset-x-0 bottom-0 z-[var(--z-sticky)] border-t border-line bg-surface/92 px-4 py-3 backdrop-blur-md lg:hidden">
       <div className="mx-auto flex max-w-[780px] items-center justify-between gap-3">
         {step === 1 && (
           <>

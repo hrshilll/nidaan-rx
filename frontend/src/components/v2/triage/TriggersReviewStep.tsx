@@ -25,7 +25,7 @@ export function TriggersReviewStep({
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby={visualHeadingId} className="clinical-card p-5 sm:p-7">
+      <section aria-labelledby={visualHeadingId} className="clinical-bento p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3.5">
             <div className="upload-slot flex h-10 w-10 shrink-0 items-center justify-center rounded-well">
@@ -68,9 +68,9 @@ export function TriggersReviewStep({
                     {(prob * 100).toFixed(1)}%
                   </span>
                 </div>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                <div className="clinical-meter-track mt-2">
                   <div
-                    className="h-full rounded-full bg-primary"
+                    className="clinical-meter-fill"
                     style={{ width: `${Math.min(100, prob * 100)}%` }}
                   />
                 </div>
@@ -94,7 +94,7 @@ export function TriggersReviewStep({
         </div>
       </section>
 
-      <section aria-labelledby={triggerHeadingId} className="clinical-card space-y-5 p-5 sm:p-7">
+      <section aria-labelledby={triggerHeadingId} className="clinical-bento space-y-5 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id={triggerHeadingId} className="text-[17px] font-bold tracking-tight text-ink">

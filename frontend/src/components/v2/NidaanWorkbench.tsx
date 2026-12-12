@@ -28,6 +28,7 @@ import { ClinicalReportView } from "./ClinicalReportView";
 import { PhotoUploader } from "./PhotoUploader";
 import { ProfileSettingsView } from "./ProfileSettingsView";
 import { RxScannerView } from "./RxScannerView";
+import { LiveTelemetryRail } from "./triage/LiveTelemetryRail";
 import { LocationSymptomsCard } from "./triage/LocationSymptomsCard";
 import { RedFlagScreenCard } from "./triage/RedFlagScreenCard";
 import { SafetyHistoryAccordion } from "./triage/SafetyHistoryAccordion";
@@ -307,7 +308,7 @@ export function NidaanWorkbench() {
 
   if (!authChecked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-ink-secondary">
+      <div className="clinical-canvas-bg flex min-h-screen items-center justify-center text-sm text-ink-secondary">
         <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary-text" aria-hidden="true" />
         Checking session...
       </div>
@@ -326,8 +327,8 @@ export function NidaanWorkbench() {
 
   return (
     <div
-      className={`min-h-screen bg-canvas text-ink ${
-        tab === "triage" && step !== 3 ? "pb-28" : "pb-14"
+      className={`clinical-canvas-bg min-h-screen text-ink ${
+        tab === "triage" && step !== 3 ? "pb-28 lg:pb-14" : "pb-14"
       }`}
     >
       <a href="#main-content" className="skip-link">
@@ -349,7 +350,7 @@ export function NidaanWorkbench() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto max-w-[820px] px-4 pt-5 focus:outline-none sm:px-6 sm:pt-8"
+        className="clinical-studio-container px-4 pt-5 focus:outline-none sm:px-6 sm:pt-7"
       >
         {backendOffline && (
           <div
@@ -385,6 +386,9 @@ export function NidaanWorkbench() {
               step={step}
               hasTriageResult={Boolean(triageRes)}
               hasAssessmentResult={Boolean(assessmentRes)}
+              profile={profile}
+              health={health}
+              backendOffline={backendOffline}
               onSelectStep={setStep}
             />
 
@@ -411,61 +415,82 @@ export function NidaanWorkbench() {
               </div>
             )}
 
-            {step === 1 && (
-              <div className="clinical-stagger space-y-6">
-                <PhotoUploader
-                  slots={slots}
-                  onChange={(next) => {
-                    setSlots(next);
-                    markStale();
-                  }}
-                  enforceQualityGate={enforceQualityGate}
-                  onToggleQualityGate={setEnforceQualityGate}
-                  qualityReports={triageRes?.quality_reports}
-                  attentionWeights={triageRes?.view_attention_weights}
-                />
+            {(step === 1 || step === 2) && (
+              <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+                <div className="clinical-stagger space-y-6 lg:col-span-7">
+                  {step === 1 && (
+                    <>
+                      <PhotoUploader
+                        slots={slots}
+                        onChange={(next) => {
+                          setSlots(next);
+                          markStale();
+                        }}
+                        enforceQualityGate={enforceQualityGate}
+                        onToggleQualityGate={setEnforceQualityGate}
+                        qualityReports={triageRes?.quality_reports}
+                        attentionWeights={triageRes?.view_attention_weights}
+                      />
 
-                <LocationSymptomsCard caseCtx={caseCtx} onUpdateCase={updateCase} />
+                      <LocationSymptomsCard caseCtx={caseCtx} onUpdateCase={updateCase} />
 
-                <RedFlagScreenCard
-                  redFlags={caseCtx.red_flags}
-                  onToggleRedFlag={(key, value) =>
-                    updateCase({
-                      red_flags: { ...caseCtx.red_flags, [key]: value },
-                    })
-                  }
-                />
+                      <RedFlagScreenCard
+                        redFlags={caseCtx.red_flags}
+                        onToggleRedFlag={(key, value) =>
+                          updateCase({
+                            red_flags: { ...caseCtx.red_flags, [key]: value },
+                          })
+                        }
+                      />
 
-                <SavedProfileSummaryCard
-                  profile={profile}
-                  hasUser={Boolean(user)}
-                  profileDirtyForSync={profileDirtyForSync}
-                  syncingProfile={syncingProfile}
-                  onUpdateProfile={updateProfile}
-                  onToggleClimate={toggleClimate}
-                  onQuickSyncProfile={handleQuickSyncProfile}
-                />
+                      <SavedProfileSummaryCard
+                        profile={profile}
+                        hasUser={Boolean(user)}
+                        profileDirtyForSync={profileDirtyForSync}
+                        syncingProfile={syncingProfile}
+                        onUpdateProfile={updateProfile}
+                        onToggleClimate={toggleClimate}
+                        onQuickSyncProfile={handleQuickSyncProfile}
+                      />
 
-                <SafetyHistoryAccordion
-                  profile={profile}
-                  open={historyOpen}
-                  safetyExtrasCount={safetyExtrasCount}
-                  onToggle={() => setHistoryOpen((prev) => !prev)}
-                  onUpdateProfile={updateProfile}
-                />
+                      <SafetyHistoryAccordion
+                        profile={profile}
+                        open={historyOpen}
+                        safetyExtrasCount={safetyExtrasCount}
+                        onToggle={() => setHistoryOpen((prev) => !prev)}
+                        onUpdateProfile={updateProfile}
+                      />
+                    </>
+                  )}
+
+                  {step === 2 && triageRes && (
+                    <TriggersReviewStep
+                      triageRes={triageRes}
+                      caseCtx={caseCtx}
+                      onEditPhotos={() => setStep(1)}
+                      onToggleTrigger={toggleTrigger}
+                      onChangeOtherNote={(other_trigger_note) =>
+                        setCaseCtx((prev) => ({ ...prev, other_trigger_note }))
+                      }
+                    />
+                  )}
+                </div>
+
+                <aside aria-label="Live case telemetry" className="lg:sticky lg:top-24 lg:col-span-5">
+                  <LiveTelemetryRail
+                    step={step}
+                    photoCount={activeFiles.length}
+                    caseCtx={caseCtx}
+                    profile={profile}
+                    staleIntake={staleIntake}
+                    loadingStage1={loadingStage1}
+                    loadingStage2={loadingStage2}
+                    onRunStage1={handleRunStage1}
+                    onRunStage2={handleRunStage2}
+                    onBackToStep1={() => setStep(1)}
+                  />
+                </aside>
               </div>
-            )}
-
-            {step === 2 && triageRes && (
-              <TriggersReviewStep
-                triageRes={triageRes}
-                caseCtx={caseCtx}
-                onEditPhotos={() => setStep(1)}
-                onToggleTrigger={toggleTrigger}
-                onChangeOtherNote={(other_trigger_note) =>
-                  setCaseCtx((prev) => ({ ...prev, other_trigger_note }))
-                }
-              />
             )}
 
             {step === 3 && assessmentRes && (

@@ -7,10 +7,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 from typing import Any
+
+try:
+    from comet_ml import start as comet_start
+    from comet_ml.integration.pytorch import log_model as comet_log_model
+except ImportError:
+    comet_start = None
+    comet_log_model = None
 
 import numpy as np
 import torch
@@ -30,6 +38,17 @@ from app.models.fusion_net import (
     NidaanMultimodalNet,
 )
 from app.vision.extractor import resolve_device
+
+def _load_dotenv_if_present(env_path: Path = Path(".env")) -> None:
+    if not env_path.exists():
+        return
+    for raw in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
 
 STAGES: list[AblationStage] = [
     "stage1_linear_baseline",
@@ -151,6 +170,8 @@ def train_single_stage(
     batch_size: int = 128,
     lr: float = 1e-3,
     seed: int = 42,
+    experiment: Any | None = None,
+    backbone: str = "panderm_base",
 ) -> tuple[NidaanMultimodalNet, dict[str, Any]]:
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -211,12 +232,41 @@ def train_single_stage(
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=2e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
 
+    if experiment is not None:
+        experiment.log_parameters(
+            {
+                "backbone": backbone,
+                "stage": stage,
+                "embed_dim": embed_dim,
+                "tabular_dim": tabular_dim,
+                "num_tier1": num_t1,
+                "num_tier2": num_t2,
+                "num_canonical": num_can,
+                "epochs": epochs,
+                "batch_size": batch_size,
+                "learning_rate": lr,
+                "weight_decay": 2e-4,
+                "seed": seed,
+                "use_focal": use_focal,
+                "w_tier1": 0.35 if use_focal else 0.40,
+                "w_tier2": 0.25 if use_focal else 0.15,
+                "w_canonical": 0.40 if use_focal else 0.45,
+                "mil_drop_prob": 0.30,
+                "tabular_drop_prob": 0.25,
+                "ood_percentile": 95.0,
+                "device": str(device),
+                "trainable_params": sum(p.numel() for p in model.parameters() if p.requires_grad),
+            }
+        )
+
     best_score = -1.0
     best_state = None
     t0 = time.time()
 
-    for _ in range(1, epochs + 1):
+    for epoch in range(1, epochs + 1):
         model.train()
+        train_loss_sum = 0.0
+        train_batches = 0
         for b_emb, b_mask, b_tab, b_ht, b_t1, b_t2, b_can in train_loader:
             b_emb, b_mask, b_tab, b_ht = b_emb.to(device), b_mask.to(device), b_tab.to(device), b_ht.to(device)
             b_t1, b_t2, b_can = b_t1.to(device), b_t2.to(device), b_can.to(device)
@@ -235,10 +285,34 @@ def train_single_stage(
             loss = criterion(out, b_t1, b_t2, b_can)
             loss.backward()
             optimizer.step()
+            train_loss_sum += float(loss.item())
+            train_batches += 1
         scheduler.step()
 
         val_metrics = evaluate_split(model, val_loader, device, num_t1, num_can)
         score = 0.5 * val_metrics["canonical_macro_f1"] + 0.5 * val_metrics["tier1_macro_f1"]
+        if experiment is not None:
+            with experiment.train():
+                experiment.log_metrics(
+                    {
+                        "loss": train_loss_sum / max(train_batches, 1),
+                        "lr": float(scheduler.get_last_lr()[0]),
+                    },
+                    step=epoch,
+                )
+            with experiment.validate():
+                experiment.log_metrics(
+                    {
+                        "tier1_acc": val_metrics["tier1_acc"],
+                        "tier1_macro_f1": val_metrics["tier1_macro_f1"],
+                        "canonical_top1_acc": val_metrics["canonical_top1_acc"],
+                        "canonical_top3_acc": val_metrics["canonical_top3_acc"],
+                        "canonical_macro_f1": val_metrics["canonical_macro_f1"],
+                        "canonical_ece": val_metrics["canonical_ece"],
+                        "selection_score": score,
+                    },
+                    step=epoch,
+                )
         if score > best_score:
             best_score = score
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -274,6 +348,11 @@ def train_single_stage(
         "canonical_ece": test_metrics["canonical_ece"],
         "_ood_state": ood_detector.state_dict(),
     }
+    if experiment is not None:
+        with experiment.test():
+            experiment.log_metrics(
+                {k: v for k, v in summary.items() if isinstance(v, (int, float))}
+            )
     return model, summary
 
 
@@ -286,7 +365,11 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--comet", action="store_true", help="Enable Comet ML experiment & model tracking")
+    parser.add_argument("--comet-project", default=None, help="Comet project name (default: COMET_PROJECT_NAME or nidaan-rx)")
+    parser.add_argument("--comet-workspace", default=None, help="Comet workspace (default: COMET_WORKSPACE or harshil-chauhan)")
     args = parser.parse_args()
+    _load_dotenv_if_present()
 
     manifest_path = args.emb_dir / "dataset_manifest.json"
     npz_path = args.emb_dir / f"embeddings_{args.backbone}.npz"
@@ -303,30 +386,72 @@ def main() -> None:
 
     ablation_rows: list[dict[str, Any]] = []
     for st in STAGES:
-        model, summary = train_single_stage(
-            st, data, manifest, device, epochs=args.epochs, batch_size=args.batch_size, lr=args.lr, seed=args.seed
-        )
-        ood_state = summary.pop("_ood_state")
-        ablation_rows.append(summary)
-
-        if st == "stage4_multimodal_fusion":
-            ckpt_path = args.out_dir / f"nidaan_v2_{args.backbone}_stage4.pt"
-            torch.save(
-                {
-                    "backbone": args.backbone,
-                    "stage": st,
-                    "embed_dim": int(data["embeddings"].shape[-1]),
-                    "tabular_dim": int(data["tabular"].shape[-1]),
-                    "tier1_classes": manifest["tier1_classes"],
-                    "tier2_classes": manifest["tier2_classes"],
-                    "canonical_classes": manifest["canonical_classes"],
-                    "model_state_dict": model.cpu().state_dict(),
-                    "ood_detector": ood_state,
-                    "test_metrics": summary,
-                },
-                ckpt_path,
+        experiment = None
+        if args.comet:
+            if comet_start is None:
+                raise RuntimeError("comet_ml is not installed. Run: uv pip install comet_ml")
+            api_key = os.getenv("COMET_API_KEY")
+            if not api_key:
+                raise RuntimeError("COMET_API_KEY is missing. Set it in .env or export it in your shell.")
+            experiment = comet_start(
+                api_key=api_key,
+                project_name=args.comet_project or os.getenv("COMET_PROJECT_NAME", "nidaan-rx"),
+                workspace=args.comet_workspace or os.getenv("COMET_WORKSPACE", "harshil-chauhan"),
             )
-            print(f"  -> Saved production Stage-4 checkpoint: {ckpt_path}")
+            experiment.set_name(f"{args.backbone}-{st}")
+            experiment.add_tags([args.backbone, st, "nidaan-v2", "ablation"])
+
+        try:
+            model, summary = train_single_stage(
+                st,
+                data,
+                manifest,
+                device,
+                epochs=args.epochs,
+                batch_size=args.batch_size,
+                lr=args.lr,
+                seed=args.seed,
+                experiment=experiment,
+                backbone=args.backbone,
+            )
+            ood_state = summary.pop("_ood_state")
+            ablation_rows.append(summary)
+
+            if st == "stage4_multimodal_fusion":
+                ckpt_path = args.out_dir / f"nidaan_v2_{args.backbone}_stage4.pt"
+                model_cpu = model.cpu()
+                torch.save(
+                    {
+                        "backbone": args.backbone,
+                        "stage": st,
+                        "embed_dim": int(data["embeddings"].shape[-1]),
+                        "tabular_dim": int(data["tabular"].shape[-1]),
+                        "tier1_classes": manifest["tier1_classes"],
+                        "tier2_classes": manifest["tier2_classes"],
+                        "canonical_classes": manifest["canonical_classes"],
+                        "model_state_dict": model_cpu.state_dict(),
+                        "ood_detector": ood_state,
+                        "test_metrics": summary,
+                    },
+                    ckpt_path,
+                )
+                print(f"  -> Saved production Stage-4 checkpoint: {ckpt_path}")
+                if experiment is not None and comet_log_model is not None:
+                    comet_log_model(
+                        experiment,
+                        model=model_cpu,
+                        model_name=f"nidaan-v2-{args.backbone}-stage4",
+                        metadata={
+                            "backbone": args.backbone,
+                            "stage": st,
+                            "calibrated_temperature": summary["calibrated_temperature"],
+                            "ood_threshold_95": summary["ood_threshold_95"],
+                        },
+                    )
+                    experiment.log_asset(str(ckpt_path), file_name=ckpt_path.name)
+        finally:
+            if experiment is not None:
+                experiment.end()
 
     report_path = args.out_dir / f"ablation_report_{args.backbone}.json"
     report_path.write_text(json.dumps({"backbone": args.backbone, "stages": ablation_rows}, indent=2), encoding="utf-8")

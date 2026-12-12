@@ -14,9 +14,9 @@ export function AuthRequiredCard({ onSuccess }: AuthRequiredCardProps) {
 
   return (
     <div className="mx-auto max-w-md py-6">
-      <div className="clinical-card p-6 sm:p-8">
-        <div className="flex items-start gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-well border border-primary-soft-border bg-primary-soft text-primary-text">
+      <div className="clinical-bento space-y-5 p-6 sm:p-7">
+        <div className="clinical-hero-panel flex items-start gap-3.5 p-4">
+          <div className="upload-slot flex h-11 w-11 shrink-0 items-center justify-center rounded-well">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
@@ -34,6 +34,10 @@ export function AuthRequiredCard({ onSuccess }: AuthRequiredCardProps) {
           onModeChange={setMode}
           onSuccess={onSuccess}
         />
+
+        <div className="clinical-well px-3.5 py-2.5 text-center text-xs text-ink-muted">
+          Private session-scoped vault · 12-Gate Safety & PMBJP ready
+        </div>
       </div>
     </div>
   );

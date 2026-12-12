@@ -55,7 +55,7 @@ export function WorkbenchHeader({
     <>
       {/* Sticky Single-Row Header (64px height on both mobile & desktop) */}
       <header className="no-print clinical-header sticky top-0 z-[var(--z-sticky)]">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="clinical-studio-container flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-input bg-primary text-xs font-bold tracking-tight text-primary-fg shadow-xs">
               NRx
@@ -122,7 +122,7 @@ export function WorkbenchHeader({
       </header>
 
       {/* Mobile Non-Sticky Navigation Rail (keeps sticky header compact <= 64px) */}
-      <div className="no-print mx-auto max-w-5xl px-4 pt-3 md:hidden">
+      <div className="no-print clinical-studio-container px-4 pt-3 md:hidden">
         <nav
           aria-label="Mobile navigation"
           className="clinical-nav-rail no-scrollbar flex items-center gap-1 overflow-x-auto"

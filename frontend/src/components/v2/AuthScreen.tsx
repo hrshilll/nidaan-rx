@@ -13,7 +13,7 @@ import {
   Mail,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Sun,
   User,
 } from "lucide-react";
 import {
@@ -22,6 +22,7 @@ import {
   setAuthToken,
   type AuthResponse,
 } from "@/lib/api";
+import { MONK_SWATCHES } from "@/lib/constants";
 import { ThemeToggle } from "./ThemeToggle";
 
 export interface AuthScreenProps {
@@ -40,9 +41,16 @@ export interface AuthCredentialsFormProps {
 
 type AuthFieldKey = "fullName" | "username" | "email" | "password";
 type FieldErrors = Partial<Record<AuthFieldKey, string>>;
+type ShowcaseTab = "safety" | "pmbjp" | "monk";
 
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const USERNAME_REGEX = /^[a-zA-Z0-9_.-]{3,30}$/;
+
+const SHOWCASE_TABS: Array<{ id: ShowcaseTab; label: string }> = [
+  { id: "safety", label: "12-Gate Safety" },
+  { id: "pmbjp", label: "Jan Aushadhi 81%" },
+  { id: "monk", label: "Monk Calibration" },
+];
 
 export function AuthCredentialsForm({
   idPrefix,
@@ -266,15 +274,13 @@ export function AuthCredentialsForm({
               <legend className="mb-1.5 block text-xs font-semibold text-ink-secondary">
                 Sign in using
               </legend>
-              <div className="grid grid-cols-2 gap-1.5 rounded-input border border-line bg-surface-muted p-1">
+              <div className="clinical-segment grid w-full grid-cols-2">
                 <button
                   type="button"
                   aria-pressed={loginBy === "email"}
                   onClick={() => switchLoginBy("email")}
-                  className={`min-h-[44px] cursor-pointer rounded-control px-3 text-xs font-semibold transition-[color,background-color,box-shadow,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
-                    loginBy === "email"
-                      ? "bg-surface text-ink shadow-xs"
-                      : "text-ink-secondary hover:text-ink"
+                  className={`clinical-segment-item w-full ${
+                    loginBy === "email" ? "is-active" : ""
                   }`}
                 >
                   Email
@@ -283,10 +289,8 @@ export function AuthCredentialsForm({
                   type="button"
                   aria-pressed={loginBy === "username"}
                   onClick={() => switchLoginBy("username")}
-                  className={`min-h-[44px] cursor-pointer rounded-control px-3 text-xs font-semibold transition-[color,background-color,box-shadow,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
-                    loginBy === "username"
-                      ? "bg-surface text-ink shadow-xs"
-                      : "text-ink-secondary hover:text-ink"
+                  className={`clinical-segment-item w-full ${
+                    loginBy === "username" ? "is-active" : ""
                   }`}
                 >
                   Username
@@ -525,14 +529,29 @@ export function AuthScreen({
   onRetryHealth,
 }: AuthScreenProps) {
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [showcaseTab, setShowcaseTab] = useState<ShowcaseTab>("safety");
+
+  const handleShowcaseKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const nextIdx =
+      e.key === "ArrowRight"
+        ? (idx + 1) % SHOWCASE_TABS.length
+        : (idx - 1 + SHOWCASE_TABS.length) % SHOWCASE_TABS.length;
+    const nextTab = SHOWCASE_TABS[nextIdx];
+    setShowcaseTab(nextTab.id);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`showcase-tab-${nextTab.id}`)?.focus();
+    });
+  };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-canvas px-4 py-4 text-ink sm:px-6 sm:py-8 lg:px-8">
+    <div className="clinical-canvas-bg flex min-h-screen flex-col justify-between px-4 py-4 text-ink sm:px-6 sm:py-8 lg:px-8">
       <a href="#auth-main" className="skip-link">
         Skip to sign in
       </a>
 
-      <header className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3 pb-3 sm:pb-4">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 pb-3 sm:pb-4">
         <div className="flex items-center gap-2.5 lg:hidden">
           <div className="flex h-9 w-9 items-center justify-center rounded-input bg-primary text-xs font-bold tracking-tight text-primary-fg shadow-xs">
             NRx
@@ -551,7 +570,7 @@ export function AuthScreen({
 
       <main
         id="auth-main"
-        className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center"
+        className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center"
       >
         {backendOffline && (
           <div
@@ -587,8 +606,8 @@ export function AuthScreen({
 
         <div className="clinical-card overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12">
-            {/* Form column appears FIRST on mobile (< lg) and on the right at lg+ */}
-            <div className="order-first p-6 sm:p-8 lg:order-last lg:col-span-7 lg:p-9">
+            {/* Form column renders FIRST on mobile (< lg) and on the right at lg+ */}
+            <div className="order-first p-6 sm:p-8 lg:order-last lg:col-span-6 lg:p-9">
               <div>
                 <h1 className="font-heading text-[26px] font-bold leading-[1.2] tracking-[-0.025em] text-ink sm:text-[28px]">
                   {mode === "login" ? "Welcome back" : "Create your account"}
@@ -607,10 +626,10 @@ export function AuthScreen({
               />
             </div>
 
-            {/* Clinical capabilities panel sits below form on mobile and left column on desktop */}
+            {/* Interactive Clinical Showcase sits below form on mobile and left column on desktop */}
             <aside
-              aria-label="Clinical platform overview"
-              className="clinical-brand-panel order-last flex flex-col justify-between p-6 sm:p-8 lg:order-first lg:col-span-5 lg:p-9"
+              aria-label="Interactive clinical capabilities showcase"
+              className="clinical-brand-panel order-last flex flex-col justify-between p-6 sm:p-8 lg:order-first lg:col-span-6 lg:p-9"
             >
               <div>
                 <div className="inline-flex items-center gap-2.5">
@@ -622,48 +641,232 @@ export function AuthScreen({
                   </span>
                 </div>
 
-                <h2 className="mt-6 font-heading text-xl font-bold leading-snug tracking-[-0.015em] text-white sm:text-2xl">
+                <h2 className="mt-5 font-heading text-xl font-bold leading-snug tracking-[-0.015em] text-white sm:text-2xl">
                   Clinical skin triage built for Indian skin tones.
                 </h2>
-                <p className="mt-2.5 text-[13px] leading-relaxed text-white/90">
-                  Sign in to access your private health profile, multi-angle skin triage, and downloadable clinical summaries.
+                <p className="mt-2 text-[13px] leading-relaxed text-white/90">
+                  Preview the deterministic safety gates, PMBJP generic price matching, and Monk phototype calibration before signing in.
                 </p>
 
-                <ul className="mt-6 space-y-3.5 text-xs leading-relaxed text-white">
-                  <li className="flex items-start gap-2.5">
-                    <ShieldCheck
-                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-200"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong className="font-semibold">12-Gate Clinical Safety:</strong>{" "}
-                      Automated allergy, DDI, site-sensitivity, and urgent red-flag checks.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <BadgeCheck
-                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-200"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong className="font-semibold">Jan Aushadhi (PMBJP):</strong>{" "}
-                      Exact-salt verified generic equivalents with transparent MRP savings.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <Sparkles
-                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-200"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong className="font-semibold">Private Health Vault:</strong>{" "}
-                      Your skin tone, allergies, meds, and triage history stay isolated to your account.
-                    </span>
-                  </li>
-                </ul>
+                {/* Interactive Clinical Preview Switcher */}
+                <div className="mt-5 space-y-3">
+                  <div
+                    role="tablist"
+                    aria-label="Clinical preview switcher"
+                    className="clinical-segment grid w-full grid-cols-1 sm:grid-cols-3"
+                  >
+                    {SHOWCASE_TABS.map((item, idx) => {
+                      const active = showcaseTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          id={`showcase-tab-${item.id}`}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          aria-controls={`showcase-panel-${item.id}`}
+                          onClick={() => setShowcaseTab(item.id)}
+                          onKeyDown={(e) => handleShowcaseKeyDown(e, idx)}
+                          className={`clinical-segment-item w-full text-center leading-tight ${
+                            active ? "is-active" : ""
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {showcaseTab === "safety" && (
+                    <div
+                      id="showcase-panel-safety"
+                      role="tabpanel"
+                      aria-labelledby="showcase-tab-safety"
+                      className="clinical-bento space-y-3.5 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck
+                            className="h-4 w-4 text-primary-text"
+                            aria-hidden="true"
+                          />
+                          <span className="font-heading text-sm font-bold text-ink">
+                            12-Gate Safety Engine
+                          </span>
+                        </div>
+                        <span className="clinical-badge clinical-badge-success tabular-nums">
+                          12/12 Active
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
+                          <span className="text-xs font-semibold text-ink">G4 · Red Flags</span>
+                          <span className="clinical-badge clinical-badge-success">Clear</span>
+                        </div>
+                        <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
+                          <span className="text-xs font-semibold text-ink">G6 · Pregnancy</span>
+                          <span className="clinical-badge clinical-badge-warning">Filtered</span>
+                        </div>
+                        <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
+                          <span className="text-xs font-semibold text-ink">G7 · Drug Allergy</span>
+                          <span className="clinical-badge clinical-badge-danger">Blocked</span>
+                        </div>
+                        <div className="clinical-well flex items-center justify-between gap-2 px-3 py-2">
+                          <span className="text-xs font-semibold text-ink">G10 · Face Site</span>
+                          <span className="clinical-badge clinical-badge-info">Non-Steroid</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-ink-secondary">Deterministic guardrail coverage</span>
+                          <span className="font-mono font-semibold text-success-text tabular-nums">
+                            100%
+                          </span>
+                        </div>
+                        <div className="clinical-meter-track">
+                          <div
+                            className="clinical-meter-fill clinical-meter-fill-success"
+                            style={{ width: "100%" }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {showcaseTab === "pmbjp" && (
+                    <div
+                      id="showcase-panel-pmbjp"
+                      role="tabpanel"
+                      aria-labelledby="showcase-tab-pmbjp"
+                      className="clinical-bento space-y-3.5 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <BadgeCheck
+                            className="h-4 w-4 text-success-text"
+                            aria-hidden="true"
+                          />
+                          <span className="font-heading text-sm font-bold text-ink">
+                            Jan Aushadhi (PMBJP)
+                          </span>
+                        </div>
+                        <span className="clinical-badge clinical-badge-solid-success tabular-nums">
+                          Save 81%
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="clinical-well p-3">
+                          <p className="text-xs font-medium text-ink-muted">Branded Rx Avg</p>
+                          <p className="mt-1 font-mono text-base font-semibold text-ink-secondary line-through tabular-nums">
+                            ₹148
+                          </p>
+                          <p className="mt-0.5 text-xs text-ink-secondary">
+                            Luliconazole 1%
+                          </p>
+                        </div>
+                        <div className="clinical-kpi-card clinical-kpi-card-success p-3">
+                          <p className="text-xs font-semibold text-success-text">PMBJP Generic</p>
+                          <p className="mt-1 font-mono text-lg font-bold text-success-text tabular-nums">
+                            ₹28
+                          </p>
+                          <p className="mt-0.5 text-xs text-ink-secondary">
+                            Exact salt match
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-ink-secondary">
+                            Gates G1–G3 chemical & vehicle verified
+                          </span>
+                          <span className="font-mono font-semibold text-success-text tabular-nums">
+                            -81% MRP
+                          </span>
+                        </div>
+                        <div className="clinical-meter-track">
+                          <div
+                            className="clinical-meter-fill clinical-meter-fill-success"
+                            style={{ width: "81%" }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {showcaseTab === "monk" && (
+                    <div
+                      id="showcase-panel-monk"
+                      role="tabpanel"
+                      aria-labelledby="showcase-tab-monk"
+                      className="clinical-bento space-y-3.5 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Sun
+                            className="h-4 w-4 text-primary-text"
+                            aria-hidden="true"
+                          />
+                          <span className="font-heading text-sm font-bold text-ink">
+                            Monk Skin Calibration
+                          </span>
+                        </div>
+                        <span className="clinical-badge clinical-badge-info tabular-nums">
+                          Monk 1–10 · Fitz I–VI
+                        </span>
+                      </div>
+
+                      <div aria-hidden="true" className="grid grid-cols-10 gap-1">
+                        {MONK_SWATCHES.map((sw) => (
+                          <div
+                            key={sw.tone}
+                            style={{ backgroundColor: sw.hex }}
+                            className={`h-7 rounded-control ${
+                              sw.tone === 6
+                                ? "ring-2 ring-ring ring-offset-2 ring-offset-surface"
+                                : "border border-line"
+                            }`}
+                          />
+                        ))}
+                      </div>
+
+                      <div className="clinical-kpi-card p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-ink">
+                            Example Baseline: Monk 6 · Fitzpatrick IV
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-primary-text tabular-nums">
+                            G12 Active
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-ink-secondary">
+                          Neutral porcelain capture surface + CLAHE contrast normalization prevent tint bias on lesions.
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-ink-secondary">Indian phototype calibration</span>
+                          <span className="font-mono font-semibold text-primary-text tabular-nums">
+                            94%
+                          </span>
+                        </div>
+                        <div className="clinical-meter-track">
+                          <div
+                            className="clinical-meter-fill"
+                            style={{ width: "94%" }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <p className="mt-8 border-t border-white/20 pt-4 text-xs leading-relaxed text-white/90">
+              <p className="mt-6 border-t border-white/20 pt-4 text-xs leading-relaxed text-white/90">
                 Decision-support prototype for educational triage — not a substitute for an in-person dermatologist.
               </p>
             </aside>

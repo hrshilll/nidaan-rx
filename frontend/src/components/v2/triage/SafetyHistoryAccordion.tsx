@@ -25,7 +25,7 @@ export function SafetyHistoryAccordion({
   const headingId = useId();
 
   return (
-    <section aria-labelledby={headingId} className="clinical-card overflow-hidden">
+    <section aria-labelledby={headingId} className="clinical-bento overflow-hidden">
       <button
         type="button"
         aria-expanded={open}

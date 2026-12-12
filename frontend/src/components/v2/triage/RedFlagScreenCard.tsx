@@ -19,7 +19,7 @@ export function RedFlagScreenCard({
   const activeRedFlags = Object.values(redFlags).filter(Boolean).length;
 
   return (
-    <section aria-labelledby={headingId} className="clinical-card p-5 sm:p-7">
+    <section aria-labelledby={headingId} className="clinical-bento p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-3.5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-well border border-danger-soft-border bg-danger-soft text-danger-text">

@@ -173,6 +173,14 @@
 
   --s-selection-bg: rgb(11 110 135 / 0.16);
   --s-brand-panel: linear-gradient(155deg, #094d60 0%, #0b6e87 52%, #065f46 100%);
+  --s-grid-dot: rgb(15 41 51 / 0.065);
+  --s-backdrop-glow-a: rgb(11 110 135 / 0.065);
+  --s-backdrop-glow-b: rgb(4 120 87 / 0.045);
+  --s-specular: rgb(255 255 255 / 0.65);
+  --s-body-zone-fill: rgb(11 110 135 / 0.07);
+  --s-body-zone-hover: rgb(11 110 135 / 0.18);
+  --s-body-zone-active: rgb(11 110 135 / 0.28);
+  --s-body-zone-stroke: var(--p-mineral-400);
 
   /* Elevation Shadows */
   --shadow-xs: 0 1px 2px rgb(15 41 51 / 0.06);
@@ -269,6 +277,14 @@ html.dark {
 
   --s-selection-bg: rgb(79 209 232 / 0.28);
   --s-brand-panel: linear-gradient(155deg, #072b38 0%, #094d60 55%, #053e32 100%);
+  --s-grid-dot: rgb(143 165 179 / 0.085);
+  --s-backdrop-glow-a: rgb(79 209 232 / 0.075);
+  --s-backdrop-glow-b: rgb(52 211 153 / 0.055);
+  --s-specular: rgb(255 255 255 / 0.04);
+  --s-body-zone-fill: rgb(79 209 232 / 0.09);
+  --s-body-zone-hover: rgb(79 209 232 / 0.22);
+  --s-body-zone-active: rgb(79 209 232 / 0.30);
+  --s-body-zone-stroke: var(--p-obsidian-500);
 
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.35);
   --shadow-card:
@@ -416,7 +432,8 @@ html.dark {
 
   button:not(:disabled):not(.no-press-scale):active,
   [role="switch"]:not(:disabled):active,
-  [role="tab"]:not(:disabled):active {
+  [role="tab"]:not(:disabled):active,
+  .clinical-segment-item:not(:disabled):active {
     transform: scale(0.97);
     transition-duration: var(--duration-press);
   }
@@ -528,6 +545,212 @@ html.dark {
     color: var(--s-ink);
     border-radius: var(--r-lg);
     border: 1px solid var(--s-primary-soft-border);
+  }
+
+  /* Wide Asymmetric Clinical Studio Architecture (max-w-[1220px]) */
+  .clinical-canvas-bg {
+    background-color: var(--s-canvas);
+    background-image:
+      radial-gradient(circle at 12% 0%, var(--s-backdrop-glow-a), transparent 44%),
+      radial-gradient(circle at 88% 92%, var(--s-backdrop-glow-b), transparent 40%),
+      radial-gradient(var(--s-grid-dot) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 24px 24px;
+  }
+
+  .clinical-studio-container {
+    width: 100%;
+    max-width: 1220px;
+    margin-inline: auto;
+  }
+
+  .clinical-bento {
+    background-color: var(--s-surface);
+    color: var(--s-ink);
+    border-radius: var(--r-lg);
+    border: 1px solid var(--s-line);
+    box-shadow: inset 0 1px 0 var(--s-specular), var(--shadow-xs);
+  }
+
+  .clinical-hero-panel {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--s-surface) 0%, var(--s-primary-soft) 100%);
+    color: var(--s-ink);
+    border-radius: var(--r-xl);
+    border: 1px solid var(--s-primary-soft-border);
+    box-shadow: inset 0 1px 0 var(--s-specular), var(--shadow-card);
+  }
+
+  .clinical-telemetry-rail {
+    background-color: var(--s-surface-subtle);
+    color: var(--s-ink);
+    border-radius: var(--r-lg);
+    border: 1px solid var(--s-line-strong);
+    box-shadow: inset 0 1px 0 var(--s-specular), var(--shadow-xs);
+  }
+
+  .clinical-kpi-card {
+    background-color: var(--s-surface);
+    color: var(--s-ink);
+    border-radius: var(--r-md);
+    border: 1px solid var(--s-line);
+    border-left: 3px solid var(--s-primary);
+    padding: 0.875rem 1rem;
+    box-shadow: var(--shadow-xs);
+  }
+  .clinical-kpi-card-success {
+    border-left-color: var(--s-accent);
+  }
+  .clinical-kpi-card-warning {
+    border-left-color: var(--s-warning);
+  }
+  .clinical-kpi-card-danger {
+    border-left-color: var(--s-danger);
+  }
+
+  /* Segmented Control Transitions (emil-design-eng --ease-out + scale(0.97) press) */
+  .clinical-segment {
+    display: inline-grid;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--r-md);
+    background-color: var(--s-surface-muted);
+    border: 1px solid var(--s-line);
+  }
+
+  .clinical-segment-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--r-sm);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--s-ink-secondary);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out),
+      transform var(--duration-press) var(--ease-out);
+  }
+  .clinical-segment-item[aria-selected="true"],
+  .clinical-segment-item[aria-pressed="true"],
+  .clinical-segment-item.is-active {
+    background-color: var(--s-surface);
+    color: var(--s-ink);
+    box-shadow: var(--shadow-xs);
+  }
+
+  /* Interactive Dermatology Visuals: Anatomical Body Map Regions */
+  .body-zone-silhouette {
+    fill: var(--s-surface-subtle);
+    stroke: var(--s-line-strong);
+    stroke-width: 1.25px;
+    pointer-events: none;
+  }
+
+  .body-zone-path {
+    fill: var(--s-body-zone-fill);
+    stroke: var(--s-body-zone-stroke);
+    stroke-width: 1.5px;
+    cursor: pointer;
+    outline: none;
+    transition:
+      fill var(--duration-fast) var(--ease-out),
+      stroke var(--duration-fast) var(--ease-out),
+      stroke-width var(--duration-fast) var(--ease-out),
+      opacity var(--duration-fast) var(--ease-out);
+  }
+  .body-zone-path.is-active,
+  .body-zone-path[aria-pressed="true"],
+  .body-zone-path[aria-selected="true"],
+  .body-zone-path[data-active="true"] {
+    fill: var(--s-body-zone-active);
+    stroke: var(--s-primary-text);
+    stroke-width: 2.25px;
+  }
+  .body-zone-path:focus-visible {
+    outline: 2px solid var(--s-ring);
+    outline-offset: 2px;
+    stroke: var(--s-ring);
+    stroke-width: 2.25px;
+  }
+
+  /* Viewfinder Corner Brackets for Lesion Capture Frames */
+  .viewfinder-corners {
+    position: relative;
+  }
+  .viewfinder-corners::after {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    pointer-events: none;
+    border-radius: 6px;
+    --vf-color: var(--s-line-control);
+    --vf-len: 14px;
+    --vf-thick: 2px;
+    background:
+      linear-gradient(var(--vf-color), var(--vf-color)) top left / var(--vf-len) var(--vf-thick) no-repeat,
+      linear-gradient(var(--vf-color), var(--vf-color)) top left / var(--vf-thick) var(--vf-len) no-repeat,
+      linear-gradient(var(--vf-color), var(--vf-color)) top right / var(--vf-len) var(--vf-thick) no-repeat,
+      linear-gradient(var(--vf-color), var(--vf-color)) top right / var(--vf-thick) var(--vf-len) no-repeat,
+      linear-gradient(var(--vf-color), var(--vf-color)) bottom left / var(--vf-len) var(--vf-thick) no-repeat,
+      linear-gradient(var(--vf-color), var(--vf-color)) bottom left / var(--vf-thick) var(--vf-len) no-repeat,
+      linear-gradient(var(--vf-color), var(--vf-color)) bottom right / var(--vf-len) var(--vf-thick) no-repeat,
+      linear-gradient(var(--vf-color), var(--vf-color)) bottom right / var(--vf-thick) var(--vf-len) no-repeat;
+    opacity: 0.78;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  .viewfinder-corners.is-dragover::after,
+  .viewfinder-corners.is-active::after {
+    --vf-color: var(--s-ring);
+    opacity: 1;
+    transform: scale(0.985);
+  }
+  .viewfinder-corners.is-filled::after {
+    --vf-color: rgb(255 255 255 / 0.88);
+    opacity: 0.9;
+  }
+
+  /* Smooth Posterior / Attention Gauge & Meter Animations */
+  .clinical-meter-track {
+    height: 8px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--r-pill);
+    background-color: var(--s-surface-muted);
+    border: 1px solid var(--s-line);
+  }
+
+  .clinical-meter-fill {
+    height: 100%;
+    border-radius: var(--r-pill);
+    background-color: var(--s-primary-text);
+    transform-origin: left center;
+    transition:
+      transform 420ms var(--ease-out),
+      width 420ms var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out),
+      opacity var(--duration-normal) var(--ease-out);
+
+    @starting-style {
+      opacity: 0.55;
+      transform: scaleX(0.08);
+    }
+  }
+  .clinical-meter-fill-success {
+    background-color: var(--s-success-text);
+  }
+  .clinical-meter-fill-warning {
+    background-color: var(--s-warning-text);
+  }
+  .clinical-meter-fill-danger {
+    background-color: var(--s-danger-text);
   }
 
   /* Buttons (>= 44px touch target & >= 4.5:1 WCAG AA contrast) */
@@ -914,6 +1137,19 @@ html.dark {
     border-color: var(--s-ring);
     background-color: var(--s-surface-muted);
   }
+  .clinical-segment-item:not(:disabled):not([aria-selected="true"]):not([aria-pressed="true"]):not(.is-active):hover {
+    color: var(--s-ink);
+    background-color: var(--s-surface-subtle);
+  }
+  .body-zone-path:not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"]):not([data-active="true"]):hover {
+    fill: var(--s-body-zone-hover);
+    stroke: var(--s-primary-text);
+    stroke-width: 2px;
+  }
+  .viewfinder-corners:not(.is-filled):hover::after {
+    --vf-color: var(--s-primary-text);
+    opacity: 1;
+  }
   input[type="range"].clinical-slider::-webkit-slider-thumb:hover {
     transform: scale(1.08);
   }
@@ -981,17 +1217,38 @@ html.dark {
   .clinical-btn,
   .clinical-icon-btn,
   .clinical-chip,
+  .clinical-segment-item,
   .clinical-input,
   .clinical-dropzone,
-  .upload-slot {
-    transition-property: color, background-color, border-color, opacity;
+  .upload-slot,
+  .body-zone-path {
+    transition-property: color, background-color, border-color, fill, stroke, opacity;
     transition-duration: 150ms;
     transition-timing-function: ease;
+  }
+
+  .clinical-meter-fill {
+    transition-property: background-color, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+
+    @starting-style {
+      opacity: 0.65;
+      transform: none;
+    }
+  }
+
+  .viewfinder-corners::after {
+    transition-property: opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+    transform: none !important;
   }
 
   button:not(:disabled):active,
   [role="switch"]:not(:disabled):active,
   [role="tab"]:not(:disabled):active,
+  .clinical-segment-item:not(:disabled):active,
   .clinical-hover-lift:hover {
     transform: none !important;
   }
@@ -1010,11 +1267,16 @@ html.dark {
   .no-print {
     display: none !important;
   }
-  body {
+  body,
+  .clinical-canvas-bg {
     background: #ffffff !important;
     color: #0f2933 !important;
   }
-  .clinical-card {
+  .clinical-card,
+  .clinical-bento,
+  .clinical-hero-panel,
+  .clinical-telemetry-rail,
+  .clinical-kpi-card {
     box-shadow: none !important;
     border: 1px solid #cbd5e1 !important;
     break-inside: avoid;

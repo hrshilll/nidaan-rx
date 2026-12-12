@@ -39,11 +39,11 @@ export default function LoginPage() {
     return (
       <main
         aria-busy="true"
-        className="flex min-h-screen items-center justify-center bg-canvas px-4 text-sm text-ink-secondary"
+        className="clinical-canvas-bg flex min-h-screen items-center justify-center px-4 text-sm text-ink-secondary"
       >
         <div
           role="status"
-          className="inline-flex items-center gap-2.5 rounded-full border border-line bg-surface px-5 py-3 shadow-xs"
+          className="clinical-bento inline-flex items-center gap-2.5 rounded-full px-5 py-3"
         >
           <Loader2
             className="h-4 w-4 animate-spin text-primary-text"

@@ -1,0 +1,14 @@
+{
+  "stage": "stage4_multimodal_fusion",
+  "trainable_params": 1628049,
+  "train_sec": 37.66,
+  "calibrated_temperature": 0.8036,
+  "ood_threshold_95": 21.894,
+  "test_ood_flag_rate": 0.0585,
+  "tier1_acc": 0.7745,
+  "tier1_macro_f1": 0.6703,
+  "canonical_top1_acc": 0.6795,
+  "canonical_top3_acc": 0.8964,
+  "canonical_macro_f1": 0.6117,
+  "canonical_ece": 0.0511
+}

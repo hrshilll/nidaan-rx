@@ -69,7 +69,7 @@ export function SavedProfileSummaryCard({
 
   return (
     <section aria-labelledby={headingId} className="space-y-4">
-      <div className="clinical-card p-5 sm:p-6">
+      <div className="clinical-bento p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3.5">
             <div className="upload-slot flex h-10 w-10 shrink-0 items-center justify-center rounded-well">
@@ -182,7 +182,7 @@ export function SavedProfileSummaryCard({
             onChangeFitzpatrick={(tone) => onUpdateProfile({ fitzpatrick_tone: tone })}
           />
 
-          <div className="clinical-card space-y-6 p-5 sm:p-7">
+          <div className="clinical-bento space-y-6 p-5 sm:p-7">
             <div>
               <h3 className="text-[15px] font-bold tracking-tight text-ink">
                 Demographics, Sleep & Environment
@@ -241,7 +241,7 @@ export function SavedProfileSummaryCard({
                 <div
                   role="group"
                   aria-labelledby={sexGroupId}
-                  className="clinical-well mt-1.5 grid grid-cols-3 gap-1 rounded-input p-1"
+                  className="clinical-segment mt-1.5 grid w-full grid-cols-3"
                 >
                   {(["male", "female", "other"] as const).map((sex) => {
                     const active = profile.biological_sex === sex;
@@ -256,11 +256,7 @@ export function SavedProfileSummaryCard({
                             ...(sex !== "female" ? { is_pregnant: false, is_lactating: false } : {}),
                           })
                         }
-                        className={`min-h-11 cursor-pointer rounded-control text-xs font-semibold capitalize transition-[background-color,color,box-shadow] duration-150 ${
-                          active
-                            ? "bg-surface text-ink shadow-xs"
-                            : "text-ink-secondary hover:text-ink"
-                        }`}
+                        className="clinical-segment-item capitalize"
                       >
                         {sex}
                       </button>
@@ -359,7 +355,7 @@ export function SavedProfileSummaryCard({
                 <div
                   role="group"
                   aria-labelledby={stressGroupId}
-                  className="clinical-well mt-1.5 grid grid-cols-3 gap-1 rounded-input p-1"
+                  className="clinical-segment mt-1.5 grid w-full grid-cols-3"
                 >
                   {(["low", "moderate", "high"] as StressLevel[]).map((lvl) => {
                     const active = profile.stress_level === lvl;
@@ -369,11 +365,7 @@ export function SavedProfileSummaryCard({
                         type="button"
                         aria-pressed={active}
                         onClick={() => onUpdateProfile({ stress_level: lvl })}
-                        className={`min-h-11 cursor-pointer rounded-control text-xs font-semibold capitalize transition-[background-color,color,box-shadow] duration-150 ${
-                          active
-                            ? "bg-surface text-ink shadow-xs"
-                            : "text-ink-secondary hover:text-ink"
-                        }`}
+                        className="clinical-segment-item capitalize"
                       >
                         {lvl === "moderate" ? "Med" : lvl}
                       </button>

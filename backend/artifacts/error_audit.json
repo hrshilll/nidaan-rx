@@ -1,0 +1,1118 @@
+{
+  "recorded_baseline": {
+    "stage": "stage4_multimodal_fusion",
+    "trainable_params": 1628049,
+    "train_sec": 348.32,
+    "calibrated_temperature": 0.8517,
+    "ood_threshold_95": 17.36,
+    "test_ood_flag_rate": 0.0568,
+    "tier1_acc": 0.8042,
+    "tier1_macro_f1": 0.6837,
+    "canonical_top1_acc": 0.7048,
+    "canonical_top3_acc": 0.9073,
+    "canonical_macro_f1": 0.6298,
+    "canonical_ece": 0.0344,
+    "soup_seeds": [
+      42
+    ],
+    "recipe": "boosted_warmstart_ema_soup"
+  },
+  "confusions": {
+    "can": {
+      "classes": [
+        "acne_vulgaris",
+        "atopic_dermatitis_eczema",
+        "bacterial_folliculitis_impetigo",
+        "benign_growth_nevus",
+        "contact_dermatitis",
+        "cutaneous_candidiasis",
+        "herpes_viral_eruption",
+        "melasma_pih",
+        "psoriasis_vulgaris",
+        "scabies",
+        "seborrheic_dermatitis_scalp",
+        "suspected_neoplastic_lesion",
+        "tinea_corporis_cruris",
+        "tinea_incognito",
+        "urticaria"
+      ],
+      "matrix": [
+        [
+          41,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          3,
+          128,
+          3,
+          0,
+          33,
+          1,
+          3,
+          2,
+          9,
+          3,
+          0,
+          2,
+          12,
+          0,
+          5
+        ],
+        [
+          2,
+          5,
+          18,
+          0,
+          6,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          34,
+          3,
+          0,
+          86,
+          0,
+          1,
+          2,
+          0,
+          2,
+          0,
+          0,
+          8,
+          0,
+          3
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          10,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          8,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          4,
+          1,
+          1,
+          0,
+          19,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          0,
+          4
+        ],
+        [
+          2,
+          1,
+          0,
+          0,
+          2,
+          0,
+          0,
+          82,
+          0,
+          1,
+          1,
+          0,
+          3,
+          1,
+          0
+        ],
+        [
+          1,
+          9,
+          2,
+          0,
+          3,
+          0,
+          2,
+          2,
+          28,
+          0,
+          1,
+          1,
+          1,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          7,
+          1,
+          0,
+          0,
+          0,
+          67,
+          1,
+          0,
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          14,
+          0,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          8,
+          6,
+          1,
+          0,
+          2,
+          3,
+          0,
+          0,
+          172,
+          8,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0,
+          7,
+          8,
+          0
+        ],
+        [
+          1,
+          4,
+          4,
+          0,
+          2,
+          0,
+          2,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          53
+        ]
+      ],
+      "pairs": [
+        {
+          "true": "contact_dermatitis",
+          "predicted": "atopic_dermatitis_eczema",
+          "count": 34,
+          "percent_class_errors": 59.64912280701754
+        },
+        {
+          "true": "atopic_dermatitis_eczema",
+          "predicted": "contact_dermatitis",
+          "count": 33,
+          "percent_class_errors": 43.421052631578945
+        },
+        {
+          "true": "atopic_dermatitis_eczema",
+          "predicted": "tinea_corporis_cruris",
+          "count": 12,
+          "percent_class_errors": 15.789473684210526
+        },
+        {
+          "true": "psoriasis_vulgaris",
+          "predicted": "atopic_dermatitis_eczema",
+          "count": 9,
+          "percent_class_errors": 37.5
+        },
+        {
+          "true": "atopic_dermatitis_eczema",
+          "predicted": "psoriasis_vulgaris",
+          "count": 9,
+          "percent_class_errors": 11.842105263157896
+        },
+        {
+          "true": "tinea_corporis_cruris",
+          "predicted": "tinea_incognito",
+          "count": 8,
+          "percent_class_errors": 21.62162162162162
+        },
+        {
+          "true": "tinea_corporis_cruris",
+          "predicted": "contact_dermatitis",
+          "count": 8,
+          "percent_class_errors": 21.62162162162162
+        },
+        {
+          "true": "cutaneous_candidiasis",
+          "predicted": "tinea_corporis_cruris",
+          "count": 8,
+          "percent_class_errors": 72.72727272727273
+        },
+        {
+          "true": "contact_dermatitis",
+          "predicted": "tinea_corporis_cruris",
+          "count": 8,
+          "percent_class_errors": 14.035087719298245
+        },
+        {
+          "true": "tinea_incognito",
+          "predicted": "tinea_corporis_cruris",
+          "count": 7,
+          "percent_class_errors": 77.77777777777777
+        },
+        {
+          "true": "tinea_corporis_cruris",
+          "predicted": "atopic_dermatitis_eczema",
+          "count": 7,
+          "percent_class_errors": 18.91891891891892
+        },
+        {
+          "true": "scabies",
+          "predicted": "contact_dermatitis",
+          "count": 7,
+          "percent_class_errors": 50.0
+        },
+        {
+          "true": "tinea_corporis_cruris",
+          "predicted": "cutaneous_candidiasis",
+          "count": 6,
+          "percent_class_errors": 16.216216216216218
+        },
+        {
+          "true": "bacterial_folliculitis_impetigo",
+          "predicted": "contact_dermatitis",
+          "count": 6,
+          "percent_class_errors": 28.571428571428573
+        },
+        {
+          "true": "bacterial_folliculitis_impetigo",
+          "predicted": "atopic_dermatitis_eczema",
+          "count": 5,
+          "percent_class_errors": 23.80952380952381
+        }
+      ],
+      "per_class_f1": [
+        0.803921568627451,
+        0.6448362720403022,
+        0.45569620253164556,
+        0.6666666666666666,
+        0.589041095890411,
+        0.5128205128205128,
+        0.5757575757575758,
+        0.8864864864864865,
+        0.5714285714285714,
+        0.8535031847133758,
+        0.7,
+        0.14285714285714285,
+        0.8037383177570093,
+        0.45714285714285713,
+        0.7412587412587412
+      ]
+    },
+    "t1": {
+      "classes": [
+        "inflammatory_acneiform",
+        "fungal_infections",
+        "bacterial_viral_parasitic",
+        "eczematous_allergic",
+        "papulosquamous",
+        "pigmentary",
+        "scalp_follicular",
+        "urticarial_reactive",
+        "benign_growths",
+        "neoplastic_red_flag"
+      ],
+      "matrix": [
+        [
+          42,
+          1,
+          3,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          217,
+          1,
+          17,
+          4,
+          4,
+          1,
+          3,
+          0,
+          0
+        ],
+        [
+          2,
+          6,
+          111,
+          20,
+          0,
+          0,
+          2,
+          10,
+          1,
+          3
+        ],
+        [
+          7,
+          18,
+          10,
+          281,
+          12,
+          4,
+          1,
+          10,
+          1,
+          3
+        ],
+        [
+          1,
+          1,
+          3,
+          9,
+          31,
+          2,
+          1,
+          2,
+          1,
+          1
+        ],
+        [
+          2,
+          5,
+          1,
+          3,
+          0,
+          81,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          3,
+          0,
+          2,
+          1,
+          1,
+          14,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          5,
+          7,
+          2,
+          0,
+          0,
+          54,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          2
+        ],
+        [
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1
+        ]
+      ],
+      "pairs": [
+        {
+          "true": "bacterial_viral_parasitic",
+          "predicted": "eczematous_allergic",
+          "count": 20,
+          "percent_class_errors": 45.45454545454545
+        },
+        {
+          "true": "eczematous_allergic",
+          "predicted": "fungal_infections",
+          "count": 18,
+          "percent_class_errors": 27.272727272727273
+        },
+        {
+          "true": "fungal_infections",
+          "predicted": "eczematous_allergic",
+          "count": 17,
+          "percent_class_errors": 56.666666666666664
+        },
+        {
+          "true": "eczematous_allergic",
+          "predicted": "papulosquamous",
+          "count": 12,
+          "percent_class_errors": 18.181818181818183
+        },
+        {
+          "true": "eczematous_allergic",
+          "predicted": "urticarial_reactive",
+          "count": 10,
+          "percent_class_errors": 15.151515151515152
+        },
+        {
+          "true": "eczematous_allergic",
+          "predicted": "bacterial_viral_parasitic",
+          "count": 10,
+          "percent_class_errors": 15.151515151515152
+        },
+        {
+          "true": "bacterial_viral_parasitic",
+          "predicted": "urticarial_reactive",
+          "count": 10,
+          "percent_class_errors": 22.727272727272727
+        },
+        {
+          "true": "papulosquamous",
+          "predicted": "eczematous_allergic",
+          "count": 9,
+          "percent_class_errors": 42.857142857142854
+        },
+        {
+          "true": "urticarial_reactive",
+          "predicted": "eczematous_allergic",
+          "count": 7,
+          "percent_class_errors": 46.666666666666664
+        },
+        {
+          "true": "eczematous_allergic",
+          "predicted": "inflammatory_acneiform",
+          "count": 7,
+          "percent_class_errors": 10.606060606060606
+        }
+      ],
+      "per_class_f1": [
+        0.8155339805825242,
+        0.8714859437751004,
+        0.7655172413793103,
+        0.8180494905385735,
+        0.5961538461538461,
+        0.8756756756756757,
+        0.6666666666666666,
+        0.7248322147651006,
+        0.5454545454545454,
+        0.13333333333333333
+      ]
+    }
+  },
+  "tabular": [
+    {
+      "split": 0,
+      "name": "acne_vulgaris",
+      "count": 219,
+      "has_tabular": 92,
+      "varying_features": 16
+    },
+    {
+      "split": 0,
+      "name": "atopic_dermatitis_eczema",
+      "count": 974,
+      "has_tabular": 461,
+      "varying_features": 16
+    },
+    {
+      "split": 0,
+      "name": "bacterial_folliculitis_impetigo",
+      "count": 184,
+      "has_tabular": 184,
+      "varying_features": 16
+    },
+    {
+      "split": 0,
+      "name": "benign_growth_nevus",
+      "count": 22,
+      "has_tabular": 22,
+      "varying_features": 14
+    },
+    {
+      "split": 0,
+      "name": "contact_dermatitis",
+      "count": 703,
+      "has_tabular": 262,
+      "varying_features": 16
+    },
+    {
+      "split": 0,
+      "name": "cutaneous_candidiasis",
+      "count": 94,
+      "has_tabular": 16,
+      "varying_features": 15
+    },
+    {
+      "split": 0,
+      "name": "herpes_viral_eruption",
+      "count": 164,
+      "has_tabular": 164,
+      "varying_features": 15
+    },
+    {
+      "split": 0,
+      "name": "melasma_pih",
+      "count": 436,
+      "has_tabular": 15,
+      "varying_features": 15
+    },
+    {
+      "split": 0,
+      "name": "psoriasis_vulgaris",
+      "count": 242,
+      "has_tabular": 131,
+      "varying_features": 15
+    },
+    {
+      "split": 0,
+      "name": "scabies",
+      "count": 391,
+      "has_tabular": 17,
+      "varying_features": 16
+    },
+    {
+      "split": 0,
+      "name": "seborrheic_dermatitis_scalp",
+      "count": 109,
+      "has_tabular": 11,
+      "varying_features": 15
+    },
+    {
+      "split": 0,
+      "name": "suspected_neoplastic_lesion",
+      "count": 26,
+      "has_tabular": 26,
+      "varying_features": 16
+    },
+    {
+      "split": 0,
+      "name": "tinea_corporis_cruris",
+      "count": 1000,
+      "has_tabular": 97,
+      "varying_features": 16
+    },
+    {
+      "split": 0,
+      "name": "tinea_incognito",
+      "count": 80,
+      "has_tabular": 0,
+      "varying_features": 0
+    },
+    {
+      "split": 0,
+      "name": "urticaria",
+      "count": 322,
+      "has_tabular": 322,
+      "varying_features": 16
+    },
+    {
+      "split": 1,
+      "name": "acne_vulgaris",
+      "count": 45,
+      "has_tabular": 18,
+      "varying_features": 10
+    },
+    {
+      "split": 1,
+      "name": "atopic_dermatitis_eczema",
+      "count": 200,
+      "has_tabular": 97,
+      "varying_features": 16
+    },
+    {
+      "split": 1,
+      "name": "bacterial_folliculitis_impetigo",
+      "count": 39,
+      "has_tabular": 39,
+      "varying_features": 15
+    },
+    {
+      "split": 1,
+      "name": "benign_growth_nevus",
+      "count": 5,
+      "has_tabular": 5,
+      "varying_features": 9
+    },
+    {
+      "split": 1,
+      "name": "contact_dermatitis",
+      "count": 145,
+      "has_tabular": 56,
+      "varying_features": 16
+    },
+    {
+      "split": 1,
+      "name": "cutaneous_candidiasis",
+      "count": 21,
+      "has_tabular": 4,
+      "varying_features": 11
+    },
+    {
+      "split": 1,
+      "name": "herpes_viral_eruption",
+      "count": 35,
+      "has_tabular": 35,
+      "varying_features": 16
+    },
+    {
+      "split": 1,
+      "name": "melasma_pih",
+      "count": 93,
+      "has_tabular": 3,
+      "varying_features": 7
+    },
+    {
+      "split": 1,
+      "name": "psoriasis_vulgaris",
+      "count": 52,
+      "has_tabular": 28,
+      "varying_features": 16
+    },
+    {
+      "split": 1,
+      "name": "scabies",
+      "count": 79,
+      "has_tabular": 4,
+      "varying_features": 12
+    },
+    {
+      "split": 1,
+      "name": "seborrheic_dermatitis_scalp",
+      "count": 23,
+      "has_tabular": 2,
+      "varying_features": 8
+    },
+    {
+      "split": 1,
+      "name": "suspected_neoplastic_lesion",
+      "count": 5,
+      "has_tabular": 5,
+      "varying_features": 12
+    },
+    {
+      "split": 1,
+      "name": "tinea_corporis_cruris",
+      "count": 210,
+      "has_tabular": 21,
+      "varying_features": 13
+    },
+    {
+      "split": 1,
+      "name": "tinea_incognito",
+      "count": 17,
+      "has_tabular": 0,
+      "varying_features": 0
+    },
+    {
+      "split": 1,
+      "name": "urticaria",
+      "count": 69,
+      "has_tabular": 69,
+      "varying_features": 16
+    },
+    {
+      "split": 2,
+      "name": "acne_vulgaris",
+      "count": 47,
+      "has_tabular": 20,
+      "varying_features": 16
+    },
+    {
+      "split": 2,
+      "name": "atopic_dermatitis_eczema",
+      "count": 204,
+      "has_tabular": 98,
+      "varying_features": 16
+    },
+    {
+      "split": 2,
+      "name": "bacterial_folliculitis_impetigo",
+      "count": 39,
+      "has_tabular": 39,
+      "varying_features": 16
+    },
+    {
+      "split": 2,
+      "name": "benign_growth_nevus",
+      "count": 5,
+      "has_tabular": 5,
+      "varying_features": 10
+    },
+    {
+      "split": 2,
+      "name": "contact_dermatitis",
+      "count": 143,
+      "has_tabular": 55,
+      "varying_features": 16
+    },
+    {
+      "split": 2,
+      "name": "cutaneous_candidiasis",
+      "count": 21,
+      "has_tabular": 4,
+      "varying_features": 9
+    },
+    {
+      "split": 2,
+      "name": "herpes_viral_eruption",
+      "count": 35,
+      "has_tabular": 35,
+      "varying_features": 16
+    },
+    {
+      "split": 2,
+      "name": "melasma_pih",
+      "count": 93,
+      "has_tabular": 3,
+      "varying_features": 10
+    },
+    {
+      "split": 2,
+      "name": "psoriasis_vulgaris",
+      "count": 52,
+      "has_tabular": 28,
+      "varying_features": 15
+    },
+    {
+      "split": 2,
+      "name": "scabies",
+      "count": 81,
+      "has_tabular": 4,
+      "varying_features": 9
+    },
+    {
+      "split": 2,
+      "name": "seborrheic_dermatitis_scalp",
+      "count": 22,
+      "has_tabular": 2,
+      "varying_features": 8
+    },
+    {
+      "split": 2,
+      "name": "suspected_neoplastic_lesion",
+      "count": 5,
+      "has_tabular": 5,
+      "varying_features": 14
+    },
+    {
+      "split": 2,
+      "name": "tinea_corporis_cruris",
+      "count": 209,
+      "has_tabular": 21,
+      "varying_features": 14
+    },
+    {
+      "split": 2,
+      "name": "tinea_incognito",
+      "count": 17,
+      "has_tabular": 0,
+      "varying_features": 0
+    },
+    {
+      "split": 2,
+      "name": "urticaria",
+      "count": 69,
+      "has_tabular": 69,
+      "varying_features": 16
+    }
+  ],
+  "selective": [
+    {
+      "method": "max_probability",
+      "target_val_coverage": 1,
+      "threshold": null,
+      "test_count": 1042,
+      "test_coverage": 1.0,
+      "top1": 0.7005758157389635,
+      "tier1": 0.8013435700575816,
+      "macro_f1": 0.6270103463985834
+    },
+    {
+      "method": "max_probability",
+      "target_val_coverage": 0.9,
+      "threshold": 0.4393061697483063,
+      "test_count": 915,
+      "test_coverage": 0.8781190019193857,
+      "top1": 0.7508196721311475,
+      "tier1": 0.8437158469945355,
+      "macro_f1": 0.6626106613549415
+    },
+    {
+      "method": "max_probability",
+      "target_val_coverage": 0.8,
+      "threshold": 0.5147385001182556,
+      "test_count": 816,
+      "test_coverage": 0.783109404990403,
+      "top1": 0.7965686274509803,
+      "tier1": 0.8737745098039216,
+      "macro_f1": 0.6879922668787668
+    },
+    {
+      "method": "max_probability",
+      "target_val_coverage": 0.7,
+      "threshold": 0.5815287232398987,
+      "test_count": 699,
+      "test_coverage": 0.6708253358925144,
+      "top1": 0.8397711015736766,
+      "tier1": 0.8912732474964234,
+      "macro_f1": 0.7202639405655891
+    },
+    {
+      "method": "max_probability",
+      "target_val_coverage": 0.6,
+      "threshold": 0.643771231174469,
+      "test_count": 606,
+      "test_coverage": 0.581573896353167,
+      "top1": 0.8762376237623762,
+      "tier1": 0.9075907590759076,
+      "macro_f1": 0.7016083718263944
+    },
+    {
+      "method": "max_probability",
+      "target_val_coverage": 0.5,
+      "threshold": 0.7076347470283508,
+      "test_count": 517,
+      "test_coverage": 0.4961612284069098,
+      "top1": 0.8994197292069632,
+      "tier1": 0.9206963249516441,
+      "macro_f1": 0.7167764753471121
+    },
+    {
+      "method": "margin",
+      "target_val_coverage": 1,
+      "threshold": null,
+      "test_count": 1042,
+      "test_coverage": 1.0,
+      "top1": 0.7005758157389635,
+      "tier1": 0.8013435700575816,
+      "macro_f1": 0.6270103463985834
+    },
+    {
+      "method": "margin",
+      "target_val_coverage": 0.9,
+      "threshold": 0.09381084144115448,
+      "test_count": 935,
+      "test_coverage": 0.8973128598848369,
+      "top1": 0.732620320855615,
+      "tier1": 0.8203208556149733,
+      "macro_f1": 0.6547758793026834
+    },
+    {
+      "method": "margin",
+      "target_val_coverage": 0.8,
+      "threshold": 0.21740293502807617,
+      "test_count": 793,
+      "test_coverage": 0.7610364683301344,
+      "top1": 0.7843631778058008,
+      "tier1": 0.8474148802017655,
+      "macro_f1": 0.6749034304836905
+    },
+    {
+      "method": "margin",
+      "target_val_coverage": 0.7,
+      "threshold": 0.32353928685188293,
+      "test_count": 690,
+      "test_coverage": 0.6621880998080614,
+      "top1": 0.8289855072463768,
+      "tier1": 0.8753623188405797,
+      "macro_f1": 0.7070510419163564
+    },
+    {
+      "method": "margin",
+      "target_val_coverage": 0.6,
+      "threshold": 0.41764122247695923,
+      "test_count": 619,
+      "test_coverage": 0.5940499040307101,
+      "top1": 0.8626817447495961,
+      "tier1": 0.8933764135702746,
+      "macro_f1": 0.7290690215435783
+    },
+    {
+      "method": "margin",
+      "target_val_coverage": 0.5,
+      "threshold": 0.5324568748474121,
+      "test_count": 530,
+      "test_coverage": 0.508637236084453,
+      "top1": 0.8811320754716981,
+      "tier1": 0.9037735849056604,
+      "macro_f1": 0.6979141172926534
+    },
+    {
+      "method": "negative_ood_distance",
+      "target_val_coverage": 1,
+      "threshold": null,
+      "test_count": 1042,
+      "test_coverage": 1.0,
+      "top1": 0.7005758157389635,
+      "tier1": 0.8013435700575816,
+      "macro_f1": 0.6270103463985834
+    },
+    {
+      "method": "negative_ood_distance",
+      "target_val_coverage": 0.9,
+      "threshold": -14.799510955810547,
+      "test_count": 919,
+      "test_coverage": 0.8819577735124761,
+      "top1": 0.7464635473340587,
+      "tier1": 0.8476605005440696,
+      "macro_f1": 0.6697479751360812
+    },
+    {
+      "method": "negative_ood_distance",
+      "target_val_coverage": 0.8,
+      "threshold": -12.233514785766602,
+      "test_count": 793,
+      "test_coverage": 0.7610364683301344,
+      "top1": 0.7931904161412359,
+      "tier1": 0.8877679697351829,
+      "macro_f1": 0.7103593231860988
+    },
+    {
+      "method": "negative_ood_distance",
+      "target_val_coverage": 0.7,
+      "threshold": -10.988629341125488,
+      "test_count": 704,
+      "test_coverage": 0.6756238003838771,
+      "top1": 0.8082386363636364,
+      "tier1": 0.90625,
+      "macro_f1": 0.6660103130255298
+    },
+    {
+      "method": "negative_ood_distance",
+      "target_val_coverage": 0.6,
+      "threshold": -9.901997566223145,
+      "test_count": 610,
+      "test_coverage": 0.5854126679462572,
+      "top1": 0.8344262295081967,
+      "tier1": 0.9311475409836065,
+      "macro_f1": 0.6883130728538461
+    },
+    {
+      "method": "negative_ood_distance",
+      "target_val_coverage": 0.5,
+      "threshold": -8.981714248657227,
+      "test_count": 521,
+      "test_coverage": 0.5,
+      "top1": 0.8541266794625719,
+      "tier1": 0.9366602687140115,
+      "macro_f1": 0.6989943749032558
+    }
+  ],
+  "near_duplicates": [],
+  "label_mapping_mismatches": 0
+}
